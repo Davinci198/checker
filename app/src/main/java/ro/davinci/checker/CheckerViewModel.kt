@@ -285,27 +285,22 @@ class CheckerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun connectAdb(host: String, portText: String) {
-        val port = portText.trim().toIntOrNull()
-        if (host.isBlank() || port == null) {
-            showMessage("Host sau port invalid.", isError = true)
-            return
-        }
+    /** Conectare adb locală (loopback), fără adresă IP introdusă de utilizator. */
+    fun connectAdb() {
+        val host = shellController.adbHost
+        val port = shellController.adbPort
         viewModelScope.launch {
-            _ui.value = _ui.value.copy(
-                busyLabel = "Conectez la adb $host:$port…",
-                adbHost = host,
-                adbPort = port.toString(),
-            )
+            _ui.value = _ui.value.copy(busyLabel = "Conectez la adb local $host:$port…")
             val ok = shellController.tryAdb(host, port)
             applyConnectionState()
             _ui.value = _ui.value.copy(busyLabel = null)
             if (ok) {
-                showMessage("Conectat prin adb la $host:$port.")
+                showMessage("Conectat prin adb local la $host:$port.")
                 scan()
             } else {
                 showMessage(
-                    shellController.lastError ?: "Conexiunea adb a eșuat.",
+                    (shellController.lastError ?: "Conexiunea adb locală a eșuat.") +
+                        " Poți folosi Shizuku.",
                     isError = true,
                 )
             }

@@ -8,9 +8,11 @@ import kotlinx.coroutines.withContext
  * Alege și ține backend-ul de shell folosit de aplicație.
  *
  * Ordine la pornire:
- *  1. Shizuku, dacă permisiunea e deja acordată (cel mai rapid, fără port);
- *  2. ADB pe hostul/portul salvat (implicit 127.0.0.1:5040 — serverul din Termux);
+ *  1. ADB local pe 127.0.0.1:5040 (serverul din Termux) — fără permisiuni;
+ *  2. Shizuku, dacă permisiunea e deja acordată (fallback fără server adb);
  *  3. nimic — aplicația arată lista, dar fără stare „rulează” și fără acțiuni.
+ *
+ * Nu folosim adrese IP din rețea: conexiunea e doar locală (loopback) sau Shizuku.
  */
 class ShellController(private val context: Context) {
 
@@ -54,8 +56,9 @@ class ShellController(private val context: Context) {
     }
 
     suspend fun autoConnect(): Boolean = withContext(Dispatchers.IO) {
-        // ADB primul: dacă serverul rulează deja (Termux), e gata imediat și nu
-        // cere permisiuni. Shizuku e a doua variantă, pentru telefoane fără adb.
+        lastError = null
+        // ADB local primul: dacă serverul rulează deja (Termux), e gata imediat și nu
+        // cere permisiuni. Shizuku e a doua variantă, pentru telefoane fără server adb.
         if (tryAdb(adbHost, adbPort)) return@withContext true
         if (tryShizuku()) return@withContext true
         state = State.Disconnected
@@ -64,7 +67,13 @@ class ShellController(private val context: Context) {
 
     suspend fun tryShizuku(): Boolean = withContext(Dispatchers.IO) {
         val shell = ShizukuShell(context.applicationContext)
-        if (!shell.permissionGranted()) return@withContext false
+        lastError = null
+        if (!shell.permissionGranted()) {
+            lastError = "Shizuku nu e disponibil. Pornește serviciul în aplicația Shizuku " +
+                "și acordă permisiunea, sau folosește adb local."
+            state = State.Failed(lastError!!)
+            return@withContext false
+        }
 
         state = State.Connecting
         if (shell.probe()) {
@@ -72,6 +81,7 @@ class ShellController(private val context: Context) {
             true
         } else {
             lastError = "Shizuku nu răspunde comenzilor shell."
+            state = State.Failed(lastError!!)
             false
         }
     }
@@ -79,6 +89,7 @@ class ShellController(private val context: Context) {
     suspend fun tryAdb(host: String = adbHost, port: Int = adbPort): Boolean =
         withContext(Dispatchers.IO) {
             state = State.Connecting
+            lastError = null
             adbHost = host
             adbPort = port
 
