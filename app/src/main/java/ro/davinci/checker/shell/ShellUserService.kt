@@ -1,66 +1,33 @@
 package ro.davinci.checker.shell
 
-import android.app.Service
-import android.content.Intent
-import android.os.Bundle
-import android.os.Handler
-import android.os.HandlerThread
-import android.os.IBinder
-import android.os.Message
-import android.os.Messenger
+import android.os.Binder
+import android.os.Parcel
 import java.util.concurrent.TimeUnit
 
 /**
- * Serviciu pornit de Shizuku într-un proces cu uid `shell`.
+ * User service Shizuku.
  *
- * Comunicarea folosește [Messenger] (Binder cu `Message`/`Bundle`), ca să nu
- * depindem de compilatorul `aidl` — pe acest dispozitiv binarul `aidl` din
- * build-tools e x86-64 și nu rulează pe aarch64.
+ * NU este un [android.app.Service]. Shizuku 13 pornește clasa într-un proces cu
+ * uid `shell` prin `moe.shizuku.starter.ServiceStarter`, care încarcă clasa prin
+ * reflection și o folosește direct ca [android.os.IBinder]. Un `Service` aici
+ * dă `ClassCastException: ... cannot be cast to android.os.IBinder` și legătura
+ * nu se stabilește niciodată (exact simptomul „Shizuku nu merge").
  *
- * Comenzile rulează pe un thread dedicat, ca să nu blocheze main-thread-ul
- * serviciului, iar rezultatul se trimite înapoi prin binder.
+ * Comunicarea e prin [Parcel]/`transact`, fără `aidl` sau `Messenger`.
  */
-class ShellUserService : Service() {
+class ShellUserService : Binder() {
 
-    private lateinit var thread: HandlerThread
-    private lateinit var worker: Handler
-    private lateinit var messenger: Messenger
-
-    override fun onCreate() {
-        super.onCreate()
-        thread = HandlerThread("checker-shell").apply { start() }
-        worker = object : Handler(thread.looper) {
-            override fun handleMessage(msg: Message) {
-                if (msg.what != MSG_EXEC) return
-
-                val command = msg.data.getString(KEY_COMMAND).orEmpty()
-                val timeoutMs = msg.data.getInt(KEY_TIMEOUT, DEFAULT_TIMEOUT_MS)
-                val replyTo = msg.replyTo
-
-                val (code, output) = runCommand(command, timeoutMs)
-
-                if (replyTo != null) {
-                    val reply = Message.obtain(null, MSG_RESULT).apply {
-                        data = Bundle().apply {
-                            putInt(KEY_CODE, code)
-                            putString(KEY_OUTPUT, output)
-                        }
-                    }
-                    runCatching { replyTo.send(reply) }
-                }
-            }
+    override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        if (code == MSG_EXEC) {
+            val command = data.readString().orEmpty()
+            val timeoutMs = data.readInt().coerceIn(1_000, 120_000)
+            val (exit, output) = runCommand(command, timeoutMs)
+            reply?.writeInt(exit)
+            reply?.writeString(output)
+            return true
         }
-        messenger = Messenger(worker)
+        return super.onTransact(code, data, reply, flags)
     }
-
-    override fun onBind(intent: Intent?): IBinder = messenger.binder
-
-    override fun onDestroy() {
-        thread.quitSafely()
-        super.onDestroy()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
 
     private fun runCommand(command: String, timeoutMs: Int): Pair<Int, String> {
         return try {
@@ -91,12 +58,6 @@ class ShellUserService : Service() {
 
     companion object {
         const val MSG_EXEC = 1
-        const val MSG_RESULT = 2
-        const val KEY_COMMAND = "cmd"
-        const val KEY_TIMEOUT = "timeout"
-        const val KEY_CODE = "code"
-        const val KEY_OUTPUT = "output"
         private const val MAX_OUTPUT_CHARS = 512 * 1024
-        private const val DEFAULT_TIMEOUT_MS = 30_000
     }
 }
