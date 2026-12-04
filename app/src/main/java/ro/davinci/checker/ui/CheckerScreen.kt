@@ -518,9 +518,9 @@ fun CheckerApp(vm: CheckerViewModel) {
         ConnectionDialog(
             ui = ui,
             onDismiss = { showConnection = false },
-            onConnectAdb = { host, port ->
+            onConnectAdb = {
                 showConnection = false
-                vm.connectAdb(host, port)
+                vm.connectAdb()
             },
             onShizuku = {
                 showConnection = false
@@ -1104,12 +1104,9 @@ private fun ConnectionCard(ui: UiState, onConfigure: () -> Unit) {
 private fun ConnectionDialog(
     ui: UiState,
     onDismiss: () -> Unit,
-    onConnectAdb: (String, String) -> Unit,
+    onConnectAdb: () -> Unit,
     onShizuku: () -> Unit,
 ) {
-    var host by rememberSaveable { mutableStateOf(ui.adbHost) }
-    var port by rememberSaveable { mutableStateOf(ui.adbPort) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Conexiune") },
@@ -1117,26 +1114,20 @@ private fun ConnectionDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Comenzile rulează ca uid shell, exact ca `adb shell`. " +
-                        "Două variante: serverul adb (Termux, implicit 127.0.0.1:5040) " +
-                        "sau Shizuku.",
+                        "Fără adrese IP: alegi între serverul adb local (127.0.0.1:5040, " +
+                        "din Termux) și Shizuku.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = host,
-                    onValueChange = { host = it.trim() },
-                    label = { Text("Host adb") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    "adb local · ${ui.adbHost}:${ui.adbPort}",
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = port,
-                    onValueChange = { port = it.filter(Char::isDigit) },
-                    label = { Text("Port adb") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    if (ui.connected) "Backend activ" else "Neconectat",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (ui.connectionError != null) {
                     Spacer(Modifier.height(8.dp))
@@ -1149,7 +1140,7 @@ private fun ConnectionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConnectAdb(host, port) }) { Text("Conectează adb") }
+            TextButton(onClick = onConnectAdb) { Text("Conectează adb local") }
         },
         dismissButton = {
             Row {
