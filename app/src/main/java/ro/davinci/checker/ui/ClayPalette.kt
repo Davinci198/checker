@@ -23,20 +23,57 @@ data class ClayPreset(
     val darkSide: Boolean,
 )
 
+// Temele prestabilite copiate din antigem (`theme/ThemePresets.kt`): 15 deschise
+// + 29 întunecate, fiecare doar accent + fundal + a doua culoare. `artId` din
+// antigem (doar pictura cardului de galerie acolo) nu se copiază; culorile sunt identice.
 val lightClayPresets: List<ClayPreset> = listOf(
-    ClayPreset("Clay Roz", Color(0xFFCD4D7D), Color(0xFFF3F0FF), Color(0xFFF2789F), darkSide = false),
-    ClayPreset("Lavandă", Color(0xFF6D4AC8), Color(0xFFF6F3FF), Color(0xFF9D8BFF), darkSide = false),
-    ClayPreset("Sky", Color(0xFF2F5FD0), Color(0xFFEFF5FF), Color(0xFF56B4F9), darkSide = false),
-    ClayPreset("Mentă", Color(0xFF1E7A46), Color(0xFFEFFAF0), Color(0xFF5FD08A), darkSide = false),
-    ClayPreset("Piersică", Color(0xFFC2410C), Color(0xFFFFF6E8), Color(0xFFFFB59E), darkSide = false),
+    ClayPreset("Porcelain", Color(0xFFD97706), Color(0xFFF9F9FB), Color(0xFFB45309), darkSide = false),
+    ClayPreset("Lavender", Color(0xFF7C3AED), Color(0xFFF8F6FD), Color(0xFFA855F7), darkSide = false),
+    ClayPreset("Sky", Color(0xFF2563EB), Color(0xFFF5F8FC), Color(0xFF0EA5E9), darkSide = false),
+    ClayPreset("Sakura", Color(0xFFDB2777), Color(0xFFFFF7F9), Color(0xFFC026D3), darkSide = false),
+    ClayPreset("Mint", Color(0xFF059669), Color(0xFFF4FBF8), Color(0xFF0D9488), darkSide = false),
+    ClayPreset("Linen", Color(0xFFC2410C), Color(0xFFFBF8F3), Color(0xFFEA580C), darkSide = false),
+    ClayPreset("Paper", Color(0xFF9A3412), Color(0xFFF7F1E3), Color(0xFFB45309), darkSide = false),
+    ClayPreset("Solarized Light", Color(0xFF268BD2), Color(0xFFFDF6E3), Color(0xFF2AA198), darkSide = false),
+    ClayPreset("Mountain Mist", Color(0xFF3B6E8F), Color(0xFFEEF2F6), Color(0xFF5B8C7A), darkSide = false),
+    ClayPreset("Sunny Sky", Color(0xFF2F7DD1), Color(0xFFF2F7FC), Color(0xFFE58E2A), darkSide = false),
+    ClayPreset("Green Meadow", Color(0xFF3F8F4F), Color(0xFFF4F8F1), Color(0xFFD08A1E), darkSide = false),
+    ClayPreset("Seaside", Color(0xFF1C8FB0), Color(0xFFF3F8FA), Color(0xFFE0784A), darkSide = false),
+    ClayPreset("Desert Dawn", Color(0xFFC2652A), Color(0xFFFBF5EE), Color(0xFFB8862A), darkSide = false),
+    ClayPreset("Lavender Fields", Color(0xFF7C5CC4), Color(0xFFF8F5FC), Color(0xFFC2588F), darkSide = false),
+    ClayPreset("Autumn Leaves", Color(0xFFC0562B), Color(0xFFFBF6F0), Color(0xFFB57A1F), darkSide = false),
 )
 
 val blackClayPresets: List<ClayPreset> = listOf(
-    ClayPreset("Negru Roz", Color(0xFFFF8FB5), Color(0xFF000000), Color(0xFFF2789F), darkSide = true),
-    ClayPreset("Negru Violet", Color(0xFFB79CFF), Color(0xFF050208), Color(0xFF8B7CF0), darkSide = true),
-    ClayPreset("Negru Albastru", Color(0xFF7FA8FF), Color(0xFF000000), Color(0xFF4A5FC1), darkSide = true),
-    ClayPreset("Negru Mentă", Color(0xFF4ADE80), Color(0xFF020604), Color(0xFF2E9E62), darkSide = true),
-    ClayPreset("Negru Pur", Color(0xFFF5F5F5), Color(0xFF000000), Color(0xFF9A9A9A), darkSide = true),
+    ClayPreset("Amber Night", Color(0xFFD97706), Color(0xFF181816), Color(0xFFB45309), darkSide = true),
+    ClayPreset("Midnight Aurora", Color(0xFFA78BFA), Color(0xFF0A0B14), Color(0xFF7C6AE6), darkSide = true),
+    ClayPreset("Discord", Color(0xFF5865F2), Color(0xFF121214), Color(0xFF4752C4), darkSide = true),
+    ClayPreset("Obsidian", Color(0xFF8B9CFF), Color(0xFF0D0E12), Color(0xFF6E7FF3), darkSide = true),
+    ClayPreset("Graphite", Color(0xFFF0A04B), Color(0xFF121212), Color(0xFFD9822B), darkSide = true),
+    ClayPreset("Midnight", Color(0xFF22D3EE), Color(0xFF000000), Color(0xFF0891B2), darkSide = true),
+    ClayPreset("High Contrast", Color(0xFFFFD60A), Color(0xFF000000), Color(0xFF00E5FF), darkSide = true),
+    ClayPreset("Mocha", Color(0xFFCBA6F7), Color(0xFF1E1E2E), Color(0xFFF5C2E7), darkSide = true),
+    ClayPreset("Neon City", Color(0xFF7AA2F7), Color(0xFF1A1B26), Color(0xFFBB9AF7), darkSide = true),
+    ClayPreset("Aurora", Color(0xFF2DD4BF), Color(0xFF0B1118), Color(0xFF34D399), darkSide = true),
+    ClayPreset("Nord", Color(0xFF88C0D0), Color(0xFF2E3440), Color(0xFF81A1C1), darkSide = true),
+    ClayPreset("Dracula", Color(0xFFBD93F9), Color(0xFF282A36), Color(0xFFFF79C6), darkSide = true),
+    ClayPreset("Velvet", Color(0xFFEBBCBA), Color(0xFF191724), Color(0xFFC4A7E7), darkSide = true),
+    ClayPreset("Deep Ocean", Color(0xFF38BDF8), Color(0xFF0B1426), Color(0xFF6366F1), darkSide = true),
+    ClayPreset("Ember", Color(0xFFFE8019), Color(0xFF1D2021), Color(0xFFFABD2F), darkSide = true),
+    ClayPreset("Forest", Color(0xFF4ADE80), Color(0xFF0F1A14), Color(0xFF2DD4BF), darkSide = true),
+    ClayPreset("Sunset", Color(0xFFFB923C), Color(0xFF1C1020), Color(0xFFF472B6), darkSide = true),
+    ClayPreset("Solarized Dark", Color(0xFF268BD2), Color(0xFF002B36), Color(0xFF2AA198), darkSide = true),
+    ClayPreset("Starry Night", Color(0xFF8EA8FF), Color(0xFF0B1026), Color(0xFFB69CFF), darkSide = true),
+    ClayPreset("Nebula", Color(0xFFC084FC), Color(0xFF0E0A1F), Color(0xFFF472B6), darkSide = true),
+    ClayPreset("Moonlit Lake", Color(0xFF93C5FD), Color(0xFF0A1424), Color(0xFFC4B5FD), darkSide = true),
+    ClayPreset("Ocean Dusk", Color(0xFF4FC3F7), Color(0xFF0D1726), Color(0xFFFF9E7A), darkSide = true),
+    ClayPreset("Firefly Forest", Color(0xFFA3E635), Color(0xFF0B1610), Color(0xFF4ADE80), darkSide = true),
+    ClayPreset("Dune Night", Color(0xFFF5B971), Color(0xFF140F1F), Color(0xFFE88B5A), darkSide = true),
+    ClayPreset("Neon Skyline", Color(0xFFF472B6), Color(0xFF0F0B1E), Color(0xFF22D3EE), darkSide = true),
+    ClayPreset("Deep Sea", Color(0xFF22D3EE), Color(0xFF04161F), Color(0xFF2DD4BF), darkSide = true),
+    ClayPreset("Ember Peaks", Color(0xFFFB923C), Color(0xFF140C0A), Color(0xFFF43F5E), darkSide = true),
+    ClayPreset("Winter Night", Color(0xFF93C5FD), Color(0xFF0B1220), Color(0xFFC7D2FE), darkSide = true),
+    ClayPreset("Twilight Peaks", Color(0xFFC4B5FD), Color(0xFF120F24), Color(0xFFF9A8D4), darkSide = true),
 )
 
 // ------------------------------------------------------------- ajutor de culoare (adaptat din antigem)

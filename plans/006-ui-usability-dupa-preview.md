@@ -45,6 +45,11 @@ pickere HSV complete din antigem (`ui/ColorPicker.kt`, copiat identic +
 helperii `Hsv`/`toHsv`/`hsvToColor` din `CustomPalette.kt`) pentru Accent /
 Fundal / A doua culoare, cu segmentul Întunecat/Deschis și scriere prin
 `ClayThemePrefs.setThemeForSide` (echivalentul `ThemePrefs.setThemeForSide`).
+La cererea utilizatorului, preseturile inventate local (Clay Roz etc.) au fost
+înlocuite cu **temele prestabilite din antigem** (`theme/ThemePresets.kt`):
+cele 44 de teme (15 deschise, 29 întunecate — Amber Night, Dracula, Nord,
+Mocha, Porcelain, Sakura…), copiate identic ca accent/fundal/a doua culoare
+în `ui/ClayPalette.kt`; `artId`-ul antigem (pictura cardului) nu se copiază.
 
 ## Why this matters
 
