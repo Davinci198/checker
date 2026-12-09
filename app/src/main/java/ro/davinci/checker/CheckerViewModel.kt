@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -33,26 +34,26 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class AppFilter(val label: String) {
-    ALL("Toate"),
-    RUNNING("Rulează"),
-    BACKGROUND("Fundal"),
-    HOT("Consum CPU"),
-    SAFE_STOP("Oprire sigură"),
-    USER("Utilizator"),
-    SYSTEM("Sistem"),
-    FROZEN("Înghețate"),
-    WHITELIST("Listă albă"),
-    BLACKLIST("Listă neagră"),
-    DEBLOAT("Debloat"),
+enum class AppFilter(@StringRes val labelRes: Int) {
+    ALL(R.string.filter_all),
+    RUNNING(R.string.filter_running),
+    BACKGROUND(R.string.filter_background),
+    HOT(R.string.filter_hot),
+    SAFE_STOP(R.string.filter_safe_stop),
+    USER(R.string.filter_user),
+    SYSTEM(R.string.filter_system),
+    FROZEN(R.string.filter_frozen),
+    WHITELIST(R.string.filter_whitelist),
+    BLACKLIST(R.string.filter_blacklist),
+    DEBLOAT(R.string.filter_debloat),
 }
 
 /** Ordinea listei. `AUTO` alege memoria pentru tab-urile de procese. */
-enum class SortMode(val label: String) {
-    AUTO("Automat"),
-    RAM("Memorie"),
-    CPU("CPU"),
-    NAME("Nume"),
+enum class SortMode(@StringRes val labelRes: Int) {
+    AUTO(R.string.sort_auto),
+    RAM(R.string.sort_ram),
+    CPU(R.string.sort_cpu),
+    NAME(R.string.sort_name),
 }
 
 data class UiState(

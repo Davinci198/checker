@@ -74,6 +74,12 @@ val blackClayPresets: List<ClayPreset> = listOf(
     ClayPreset("Ember Peaks", Color(0xFFFB923C), Color(0xFF140C0A), Color(0xFFF43F5E), darkSide = true),
     ClayPreset("Winter Night", Color(0xFF93C5FD), Color(0xFF0B1220), Color(0xFFC7D2FE), darkSide = true),
     ClayPreset("Twilight Peaks", Color(0xFFC4B5FD), Color(0xFF120F24), Color(0xFFF9A8D4), darkSide = true),
+    // Direcțiile A/C/F din preview-urile v2/v3 (7771/7772), adăugate ca preseturi
+    // la cererea utilizatorului: doar paleta lor de culori (accent/fundal/a doua
+    // culoare din CSS-ul mockupului), nu tipografia/densitatea completă.
+    ClayPreset("Noir Electric", Color(0xFF3B82F6), Color(0xFF05070A), Color(0xFF161C26), darkSide = true),
+    ClayPreset("Terminal Pro", Color(0xFFD97706), Color(0xFF070B14), Color(0xFF2563EB), darkSide = true),
+    ClayPreset("Mono Industrial", Color(0xFFD71921), Color(0xFF0A0A0A), Color(0xFF1C1C1C), darkSide = true),
 )
 
 // ------------------------------------------------------------- ajutor de culoare (adaptat din antigem)

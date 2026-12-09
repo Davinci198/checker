@@ -1,4 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Checker</string>
+
+    <!-- Panou lateral (plan 005, tranșa 1: drawer + filtre/sortări) -->
+    <string name="drawer_close_panel">Închide panoul</string>
+    <string name="drawer_navigation">Navigare</string>
+    <string name="drawer_apps">Aplicații</string>
+    <string name="drawer_app_sheet">Fișa aplicației</string>
+    <string name="drawer_connection">Conexiune</string>
+    <string name="drawer_apk_backups">Backup-uri APK</string>
+    <string name="drawer_lists">Liste</string>
+    <string name="drawer_whitelist">Lista albă</string>
+    <string name="drawer_blacklist">Lista neagră</string>
+    <string name="drawer_settings">Setări</string>
+    <string name="drawer_live_charts">Grafice live (la 2 s)</string>
+    <string name="drawer_cpu_guard">Paznic CPU în fundal</string>
+    <string name="drawer_close_hint">Glisează stânga sau atinge fundalul ca să închizi panoul.</string>
+
+    <!-- Culori (grupate într-un singur card în panou) -->
+    <string name="colors_title">Culori</string>
+    <string name="colors_side_dark">Întunecat</string>
+    <string name="colors_side_light">Deschis</string>
+    <string name="colors_pick_preset">Alege o temă prestabilită</string>
+    <string name="colors_fine_tuning">Reglaj fin</string>
+    <string name="colors_fine_hint">Alege accentul, fundalul și a doua culoare cu degetul sau scrie codul hex. Schimbarea se aplică pe loc, pe partea selectată.</string>
+    <string name="color_accent">Accent</string>
+    <string name="color_background">Fundal</string>
+    <string name="color_second">A doua culoare</string>
+
+    <!-- Limbă (urmează setarea telefonului) -->
+    <string name="language_title">Limbă</string>
+    <string name="language_ro">Română</string>
+    <string name="language_en">English</string>
+    <string name="language_system_note">Limba urmează setarea telefonului.</string>
+
+    <!-- Filtre și sortare (etichetele din ViewModel, rezolvate în UI) -->
+    <string name="filter_all">Toate</string>
+    <string name="filter_running">Rulează</string>
+    <string name="filter_background">Fundal</string>
+    <string name="filter_hot">Consum CPU</string>
+    <string name="filter_safe_stop">Oprire sigură</string>
+    <string name="filter_user">Utilizator</string>
+    <string name="filter_system">Sistem</string>
+    <string name="filter_frozen">Înghețate</string>
+    <string name="filter_whitelist">Listă albă</string>
+    <string name="filter_blacklist">Listă neagră</string>
+    <string name="filter_debloat">Debloat</string>
+    <string name="sort_auto">Automat</string>
+    <string name="sort_ram">Memorie</string>
+    <string name="sort_cpu">CPU</string>
+    <string name="sort_name">Nume</string>
 </resources>

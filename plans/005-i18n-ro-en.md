@@ -20,7 +20,7 @@
 - **Depends on**: plans/004
 - **Category**: migration
 - **Planned at**: commit `2b09858`, 2026-12-09
-- **Status**: TODO
+- **Status**: IN PROGRESS — tranșa 1 (2026-12-09, la cererea utilizatorului „continuă cu traducerea în engleză”, pe branch-ul PR #18 în loc de ramura separată din plan): `values/strings.xml` (RO) + `values-en/strings.xml` (EN) create; extrase în resurse panoul lateral complet (Navigare/Liste/Setări/Culori/Limbă, cu rândul de limbă care urmează setarea telefonului) și etichetele `AppFilter`/`SortMode` (acum `@StringRes labelRes`, rezolvate în UI). Rămân: restul ecranelor (listă, fișă, conexiune, backup-uri), mesajele din ViewModel și șirurile din `data/` (pașii 2–4 din plan).
 
 ## Why this matters
 

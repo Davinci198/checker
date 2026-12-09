@@ -50,6 +50,14 @@ La cererea utilizatorului, preseturile inventate local (Clay Roz etc.) au fost
 cele 44 de teme (15 deschise, 29 întunecate — Amber Night, Dracula, Nord,
 Mocha, Porcelain, Sakura…), copiate identic ca accent/fundal/a doua culoare
 în `ui/ClayPalette.kt`; `artId`-ul antigem (pictura cardului) nu se copiază.
+Tot la cererea utilizatorului (2026-12-09): direcțiile **A (Noir Electric) și
+C (Terminal Pro) din v2** și **F (Mono Industrial) din v3** au fost adăugate
+ca preseturi în aplicație (paleta lor din CSS-ul mockupurilor, în
+`blackClayPresets`) **și** ca direcții comutabile `d/e/f` în pagina HTML v5
+(7774), cu paletele grupate pe cardurile lor; în panou, toate culorile sunt
+acum grupate într-un singur card compact (selector de parte + preseturi +
+reglaj fin pliat implicit), în loc să ocupe tot panoul. Traducerea EN a fost
+continuată cu tranșa 1 din planul 005.
 
 ## Why this matters
 
