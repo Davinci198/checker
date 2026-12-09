@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
 /**
  * Culorile alese de utilizator (accent + fundal), salvate per parte
@@ -54,7 +55,9 @@ object ClayThemePrefs {
 
     private fun colorFor(base: String, side: String, fallback: Color): Color {
         val p = prefs ?: return fallback
-        val argb = p.getInt("${base}_$side", fallback.value.toInt())
+        // toArgb(), nu value.toInt(): ULong-ul intern al Color nu e ARGB,
+        // trunchierea lui dă o culoare aproape transparentă (accent invizibil).
+        val argb = p.getInt("${base}_$side", fallback.toArgb())
         return Color(argb)
     }
 
@@ -71,9 +74,9 @@ object ClayThemePrefs {
     fun applyPreset(preset: ClayPreset) {
         val sideKey = if (preset.darkSide) SIDE_BLACK else SIDE_LIGHT
         prefs?.edit()
-            ?.putInt("accent_$sideKey", preset.accent.value.toInt())
-            ?.putInt("background_$sideKey", preset.background.value.toInt())
-            ?.putInt("second_$sideKey", preset.second.value.toInt())
+            ?.putInt("accent_$sideKey", preset.accent.toArgb())
+            ?.putInt("background_$sideKey", preset.background.toArgb())
+            ?.putInt("second_$sideKey", preset.second.toArgb())
             ?.apply()
         bump()
     }
