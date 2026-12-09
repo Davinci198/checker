@@ -678,7 +678,7 @@ private fun DrawerPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .clickable { ClayThemePrefs.setSide(ClayThemePrefs.SIDE_LIGHT) }
+                .clickable { ClayThemePrefs.switchTo(ClayThemePrefs.SIDE_LIGHT) }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -704,7 +704,7 @@ private fun DrawerPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .clickable { ClayThemePrefs.setSide(ClayThemePrefs.SIDE_BLACK) }
+                .clickable { ClayThemePrefs.switchTo(ClayThemePrefs.SIDE_BLACK) }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

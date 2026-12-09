@@ -78,7 +78,7 @@ object ClayThemePrefs {
         bump()
     }
 
-    fun setSide(newSide: String) {
+    fun switchTo(newSide: String) {
         if (side == newSide) return
         prefs?.edit()?.putString(KEY_SIDE, newSide)?.apply()
         side = newSide
