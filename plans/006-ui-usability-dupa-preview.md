@@ -39,7 +39,12 @@ s-au adăugat în același val: **fundal negru** ca variantă de temă și
 părțile deschis/negru, model copiat din antigem:
 `ui/ClayPalette.kt` + `ui/ClayThemePrefs.kt`) și **buton de oprire rapidă
 pe rândul aplicației** din listă (fără intrarea în fișă; protejat de lista
-albă în ViewModel, ascuns în selecția multiplă).
+albă în ViewModel, ascuns în selecția multiplă). Reglajul fin a fost apoi
+aliniat la antigem după captura utilizatorului (2026-12-09): cele trei
+pickere HSV complete din antigem (`ui/ColorPicker.kt`, copiat identic +
+helperii `Hsv`/`toHsv`/`hsvToColor` din `CustomPalette.kt`) pentru Accent /
+Fundal / A doua culoare, cu segmentul Întunecat/Deschis și scriere prin
+`ClayThemePrefs.setThemeForSide` (echivalentul `ThemePrefs.setThemeForSide`).
 
 ## Why this matters
 

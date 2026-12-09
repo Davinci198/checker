@@ -81,6 +81,21 @@ object ClayThemePrefs {
         bump()
     }
 
+    /**
+     * Scrie cele trei culori pe o singură parte și redesenează tema pe loc —
+     * echivalentul lui `ThemePrefs.setThemeForSide` din antigem, folosit de
+     * pickerele HSV din panoul lateral (Accent / Fundal / A doua culoare).
+     * Cealaltă parte rămâne neatinsă.
+     */
+    fun setThemeForSide(targetSide: String, accent: Color, background: Color, second: Color) {
+        prefs?.edit()
+            ?.putInt("accent_$targetSide", accent.toArgb())
+            ?.putInt("background_$targetSide", background.toArgb())
+            ?.putInt("second_$targetSide", second.toArgb())
+            ?.apply()
+        bump()
+    }
+
     fun switchTo(newSide: String) {
         if (side == newSide) return
         prefs?.edit()?.putString(KEY_SIDE, newSide)?.apply()

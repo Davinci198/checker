@@ -765,6 +765,108 @@ private fun DrawerPanel(
             }
         }
 
+        // Reglaj fin, ca în antigem (Setări → Aspect → Culori personalizate):
+        // trei pickere HSV complete (pătrat saturație/luminozitate + bară de
+        // nuanță + câmp hex) pentru accent, fundal și a doua culoare, pe
+        // partea activă (deschis/negru). Fiecare mișcare scrie în
+        // ClayThemePrefs.setThemeForSide și redesenează tema fără restart.
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Reglaj fin",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        Text(
+            text = "Alege accentul, fundalul și a doua culoare cu degetul sau scrie codul hex. " +
+                "Schimbarea se aplică pe loc, pe partea selectată.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(
+                ClayThemePrefs.SIDE_BLACK to "Întunecat",
+                ClayThemePrefs.SIDE_LIGHT to "Deschis",
+            ).forEach { (value, label) ->
+                val isSel = currentSide == value
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            if (isSel) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                        .border(
+                            1.dp,
+                            if (isSel) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(8.dp),
+                        )
+                        .clickable { ClayThemePrefs.switchTo(value) }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSel) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            ColorPicker(
+                label = "Accent",
+                color = ClayThemePrefs.accentFor(currentSide),
+                onColorChange = { next ->
+                    ClayThemePrefs.setThemeForSide(
+                        currentSide,
+                        next,
+                        ClayThemePrefs.backgroundFor(currentSide),
+                        ClayThemePrefs.secondFor(currentSide),
+                    )
+                },
+            )
+            ColorPicker(
+                label = "Fundal",
+                color = ClayThemePrefs.backgroundFor(currentSide),
+                onColorChange = { next ->
+                    ClayThemePrefs.setThemeForSide(
+                        currentSide,
+                        ClayThemePrefs.accentFor(currentSide),
+                        next,
+                        ClayThemePrefs.secondFor(currentSide),
+                    )
+                },
+            )
+            ColorPicker(
+                label = "A doua culoare",
+                color = ClayThemePrefs.secondFor(currentSide),
+                onColorChange = { next ->
+                    ClayThemePrefs.setThemeForSide(
+                        currentSide,
+                        ClayThemePrefs.accentFor(currentSide),
+                        ClayThemePrefs.backgroundFor(currentSide),
+                        next,
+                    )
+                },
+            )
+        }
+
         DrawerSection("Limbă")
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
