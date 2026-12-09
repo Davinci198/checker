@@ -44,6 +44,9 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -62,12 +65,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -76,6 +81,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -86,6 +92,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +110,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ro.davinci.checker.AppFilter
 import ro.davinci.checker.CheckerViewModel
@@ -163,6 +171,44 @@ fun CheckerApp(vm: CheckerViewModel) {
         return
     }
 
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            DrawerPanel(
+                ui = ui,
+                onClose = closeDrawer,
+                onSheet = {
+                    closeDrawer()
+                    selectedPackage =
+                        (ui.apps.firstOrNull { it.running } ?: ui.apps.firstOrNull())?.packageName
+                },
+                onConnection = {
+                    closeDrawer()
+                    showConnection = true
+                },
+                onBackups = {
+                    closeDrawer()
+                    vm.refreshBackups()
+                    showBackups = true
+                },
+                onWhiteList = {
+                    closeDrawer()
+                    vm.setFilter(AppFilter.WHITELIST)
+                },
+                onBlackList = {
+                    closeDrawer()
+                    vm.setFilter(AppFilter.BLACKLIST)
+                },
+                onLiveChange = vm::setLiveEnabled,
+                onCpuWatchChange = vm::setCpuWatch,
+            )
+        },
+    ) {
     Scaffold(
         modifier = Modifier.premiumGlow(),
         containerColor = Color.Transparent,
@@ -195,6 +241,11 @@ fun CheckerApp(vm: CheckerViewModel) {
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                     ),
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Default.Menu, contentDescription = "Panou lateral")
+                        }
+                    },
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -415,6 +466,7 @@ fun CheckerApp(vm: CheckerViewModel) {
             }
         }
     }
+    }
 
     val selected = ui.apps.firstOrNull { it.packageName == selectedPackage }
     if (selected != null) {
@@ -527,6 +579,154 @@ fun CheckerApp(vm: CheckerViewModel) {
                 vm.requestShizukuPermission()
             },
         )
+    }
+}
+
+/**
+ * Panoul lateral (direcția J, Clay Pop): navigare, liste albă/neagră și
+ * setările rapide. Se deschide prin glisare de la marginea stânga
+ * (`ModalNavigationDrawer`, gesturesEnabled) sau prin butonul ☰ din topbar.
+ */
+@Composable
+private fun DrawerPanel(
+    ui: UiState,
+    onClose: () -> Unit,
+    onSheet: () -> Unit,
+    onConnection: () -> Unit,
+    onBackups: () -> Unit,
+    onWhiteList: () -> Unit,
+    onBlackList: () -> Unit,
+    onLiveChange: (Boolean) -> Unit,
+    onCpuWatchChange: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(302.dp)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(Premium.Gradient)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("✓", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Checker", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = connectionLine(ui),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, contentDescription = "Închide panoul")
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        DrawerSection("Navigare")
+        DrawerRow(Icons.Default.Home, "Aplicații", onClick = onClose)
+        DrawerRow(Icons.Default.Info, "Fișa aplicației", onClick = onSheet)
+        DrawerRow(Icons.Default.Settings, "Conexiune", onClick = onConnection)
+        DrawerRow(Icons.Default.Folder, "Backup-uri APK", count = ui.backups.size, onClick = onBackups)
+
+        DrawerSection("Liste")
+        DrawerRow(Icons.Default.Lock, "Lista albă", count = ui.whiteList.size, onClick = onWhiteList)
+        DrawerRow(Icons.Default.Block, "Lista neagră", count = ui.blackList.size, onClick = onBlackList)
+
+        DrawerSection("Setări")
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text("Grafice live (la 2 s)", modifier = Modifier.weight(1f))
+            Switch(checked = ui.liveEnabled, onCheckedChange = onLiveChange)
+        }
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text("Paznic CPU în fundal", modifier = Modifier.weight(1f))
+            Switch(checked = ui.cpuWatch, onCheckedChange = onCpuWatchChange)
+        }
+
+        DrawerSection("Limbă")
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Română", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("RO", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        }
+        Text(
+            text = "English vine cu extragerea șirurilor în resurse (planul 005).",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+
+        Text(
+            text = "Glisează stânga sau atinge fundalul ca să închizi panoul.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+    }
+}
+
+@Composable
+private fun DrawerSection(title: String) {
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun DrawerRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    count: Int? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
     }
 }
 
@@ -1343,7 +1543,10 @@ private fun AppRow(
                 }
             }
             MonoText(app.packageName, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
                 Badge(
                     text = if (app.isSystem) "sistem" else "utilizator",
                     color = if (app.isSystem) CheckerViolet else CheckerBlue,
@@ -1354,7 +1557,15 @@ private fun AppRow(
                 if (isForeground) Badge("prim-plan", CheckerAmber)
                 else if (app.running) Badge("fundal", CheckerGreen)
                 if (showSafety && app.running && !inWhiteList) {
-                    Badge(safety.short, safetyColor(safety))
+                    Badge(
+                        text = safety.label,
+                        color = safetyColor(safety),
+                        icon = when (safety) {
+                            StopSafety.SAFE -> Icons.Default.CheckCircle
+                            StopSafety.CAUTION -> Icons.Default.Warning
+                            StopSafety.NEVER -> Icons.Default.Block
+                        },
+                    )
                 }
                 if (bloat != null) {
                     Badge(bloat.shortLabel, bloatColor(bloat.verdict))

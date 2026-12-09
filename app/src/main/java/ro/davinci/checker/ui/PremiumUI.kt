@@ -15,58 +15,59 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
 /**
- * Elemente vizuale din conceptul „checker-ui-premium.html”: fundal cu trei
- * glow-uri radiale, carduri cu strat de sticlă + bordură fină și text cu
- * gradient. Ținute aici ca să nu îngroașe CheckerScreen.kt.
+ * Elemente vizuale Clay Pop (direcția J din `plans/preview-ui-v5.html`):
+ * fundal lila cu glow-uri pastelate, carduri albe rotunjite cu umbră moale
+ * și bordură lila, text cu gradient piersică → roz → lila. Ținute aici ca
+ * să nu îngroașe CheckerScreen.kt.
  */
 object Premium {
-    val Green = Color(0xFF4ADE80)
-    val Blue = Color(0xFF60A5FA)
-    val Violet = Color(0xFFC084FC)
-    val Amber = Color(0xFFFBBF24)
-    val Muted = Color(0xFF94A3B8)
+    val Green = Color(0xFF2E9E62)
+    val Blue = Color(0xFF4A5FC1)
+    val Violet = Color(0xFF7A5FBF)
+    val Amber = Color(0xFFB97A00)
+    val Muted = Color(0xFF6A5F86)
 
-    /** Bordură albă cu opacitate mică, ca în CSS-ul premium. */
-    val Border = Color(0x1FFFFFFF)
+    /** Bordură lila fină, vizibilă pe cardurile albe. */
+    val Border = Color(0xFFD9D2F2)
 
-    /** Colțuri rotunde generoase — senzația de card, nu de listă înghesuită. */
-    val Shape = RoundedCornerShape(22.dp)
+    /** Colțuri rotunde generoase — senzația de plastilină, nu de listă înghesuită. */
+    val Shape = RoundedCornerShape(24.dp)
 
-    /** Sticla cardului: alb 8% sus → alb 2% jos (rgba din HTML). */
+    /** Suprafața cardului: alb sus → lila foarte deschis jos. */
     val Surface = Brush.verticalGradient(
-        listOf(Color(0x14FFFFFF), Color(0x05FFFFFF)),
+        listOf(Color(0xFFFFFFFF), Color(0xFFF1EBFF)),
     )
 
-    /** Gradientul pentru cifrele mari: verde → albastru → violet. */
-    val Gradient = listOf(Green, Blue, Violet)
+    /** Gradientul pentru cifrele mari: piersică → roz → lila (clay). */
+    val Gradient = listOf(Color(0xFFCD4D7D), Color(0xFFF2789F), Color(0xFF7A5FBF))
 }
 
-/** Fundalul cu glow-uri, adaptat la dimensiunea ecranului (DrawScope.size). */
+/** Fundalul cu glow-uri pastelate (piersică sus-stânga, lila sus-dreapta, mentă jos), adaptat la dimensiunea ecranului. */
 fun Modifier.premiumGlow(): Modifier = drawBehind {
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x4722D38E), Color(0x0022D38E)),
+            colors = listOf(Color(0x59FDBCB4), Color(0x00FDBCB4)),
             center = Offset(0f, 0f),
             radius = size.width * 0.95f,
         ),
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x4D60A5FA), Color(0x0060A5FA)),
+            colors = listOf(Color(0x4DACB8F5), Color(0x00ACB8F5)),
             center = Offset(size.width, 0f),
             radius = size.width * 0.9f,
         ),
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x3AA855F7), Color(0x00A855F7)),
+            colors = listOf(Color(0x4098FF98), Color(0x0098FF98)),
             center = Offset(size.width * 0.5f, size.height),
             radius = size.width * 0.95f,
         ),
     )
 }
 
-/** Card premium: umbră + sticlă + bordură; culoarea transparentă se pune pe Card. */
+/** Card clay: umbră moale + suprafață albă/lila + bordură lila fină; culoarea transparentă se pune pe Card. */
 fun Modifier.premiumCard(): Modifier = this
     .shadow(12.dp, Premium.Shape)
     .background(Premium.Surface, Premium.Shape)
