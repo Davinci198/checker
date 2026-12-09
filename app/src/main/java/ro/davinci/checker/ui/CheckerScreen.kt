@@ -1040,7 +1040,7 @@ private fun OverviewBar(ui: UiState, expanded: Boolean, onToggle: () -> Unit) {
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(50))
                             .background(
-                                Brush.horizontalGradient(listOf(Premium.Green, Color(0xFFFACC15))),
+                                Brush.horizontalGradient(listOf(Premium.Green, Premium.Amber)),
                             ),
                     )
                 }
@@ -1329,7 +1329,7 @@ private fun BatteryCard(battery: BatteryStats) {
                     text = "${battery.percent}%",
                     style = MaterialTheme.typography.headlineSmall,
                     colors = if (battery.charging) {
-                        listOf(Premium.Green, Color(0xFF86EFAC))
+                        listOf(Premium.Green, Premium.Green.mix(Color.White, 0.45f))
                     } else {
                         Premium.Gradient
                     },
@@ -1354,7 +1354,7 @@ private fun BatteryCard(battery: BatteryStats) {
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(50))
                         .background(
-                            Brush.horizontalGradient(listOf(Premium.Green, Color(0xFFFACC15))),
+                            Brush.horizontalGradient(listOf(Premium.Green, Premium.Amber)),
                         ),
                 )
             }

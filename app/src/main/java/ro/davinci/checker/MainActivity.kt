@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
 import ro.davinci.checker.ui.CheckerApp
 import ro.davinci.checker.ui.ClayThemePrefs
 import ro.davinci.checker.ui.CheckerTheme
@@ -37,6 +38,14 @@ class MainActivity : ComponentActivity() {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 }
                 activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                // Fundalul ferestrei (splash, spatele activității, ecranul
+                // recent) urmează culoarea aleasă de utilizator pentru partea
+                // activă, nu #F3F0FF-ul fix din themes.xml.
+                activity.window.setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(
+                        ClayThemePrefs.backgroundFor(side).toArgb(),
+                    ),
+                )
             }
             CheckerTheme {
                 CheckerApp(viewModel)

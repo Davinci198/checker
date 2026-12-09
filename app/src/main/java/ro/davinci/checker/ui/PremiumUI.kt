@@ -76,25 +76,31 @@ object Premium {
     val Gradient: List<Color> get() = palette.gradient
 }
 
-/** Fundalul cu glow-uri pastelate (piersică sus-stânga, lila sus-dreapta, mentă jos), adaptat la dimensiunea ecranului. */
+/**
+ * Fundalul cu glow-uri din gradientul paletei active (accent → a doua culoare),
+ * adaptat la dimensiunea ecranului. Înainte erau hexuri pastelate fixe, care
+ * rămâneau vizibile și pe temele întunecate chiar dacă utilizatorul alesese
+ * altă culoare — acum urmează presetul/reglajul fin ca restul UI-ului.
+ */
 fun Modifier.premiumGlow(): Modifier = drawBehind {
+    val glow = Premium.Gradient
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x59FDBCB4), Color(0x00FDBCB4)),
+            colors = listOf(glow[0].copy(alpha = 0.35f), glow[0].copy(alpha = 0f)),
             center = Offset(0f, 0f),
             radius = size.width * 0.95f,
         ),
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x4DACB8F5), Color(0x00ACB8F5)),
+            colors = listOf(glow[1].copy(alpha = 0.30f), glow[1].copy(alpha = 0f)),
             center = Offset(size.width, 0f),
             radius = size.width * 0.9f,
         ),
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x4098FF98), Color(0x0098FF98)),
+            colors = listOf(glow[2].copy(alpha = 0.25f), glow[2].copy(alpha = 0f)),
             center = Offset(size.width * 0.5f, size.height),
             radius = size.width * 0.95f,
         ),
