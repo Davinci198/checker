@@ -17,10 +17,22 @@
 - **Priority**: P2
 - **Effort**: M
 - **Risk**: MED (schimbări vizuale; riscul e de regresie UX, nu de logică)
-- **Depends on**: plans/004, plans/005, **aprobarea explicită a utilizatorului pe `plans/preview-ui.html`**
+- **Depends on**: plans/004, plans/005 (implementarea parțială de mai jos a fost cerută explicit înaintea lor, la 2026-12-09)
 - **Category**: direction / UX
 - **Planned at**: commit `2b09858`, 2026-12-09
-- **Status**: TODO — BLOCAT pe aprobarea preview-ului
+- **Status**: IN PROGRESS — direcția J aprobată de utilizator la 2026-12-09
+
+## Decizie înregistrată (2026-12-09)
+
+Utilizatorul a respins pe rând preview-ul inițial (tema actuală) și iterațiile
+v2–v4, apoi a ales **J · Clay Pop** din `plans/preview-ui-v5.html`, cu
+**panou lateral deschis prin glisare spre dreapta** (plus buton în topbar).
+Implementarea a început imediat, înainte de planurile 004/005, la cererea
+explicită a utilizatorului: temă Clay Pop în `Theme.kt`/`PremiumUI.kt`,
+`ModalNavigationDrawer` cu `DrawerPanel` în `CheckerScreen.kt`, ecusoane de
+siguranță cu iconiță + text complet. Rămân de făcut din preview, ca pași
+următori ai acestui plan: acțiuni fixate jos în fișa aplicației și restul
+detaliilor (pasul 4), după spargerea UI-ului (004) și i18n (005).
 
 ## Why this matters
 
