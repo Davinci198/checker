@@ -1,7 +1,9 @@
 package ro.davinci.checker
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -20,7 +22,12 @@ class MainActivity : ComponentActivity() {
         if (CpuWatch.isEnabled(this)) {
             runCatching { CpuWatch.setEnabled(this, true) }
         }
-        enableEdgeToEdge()
+        // Tema Clay Pop e deschisă indiferent de modul noapte al sistemului,
+        // deci iconițele barelor trebuie închise la culoare pe fundalul deschis.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+        )
         setContent {
             CheckerTheme {
                 CheckerApp(viewModel)
