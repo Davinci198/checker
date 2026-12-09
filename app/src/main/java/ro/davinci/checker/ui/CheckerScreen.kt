@@ -456,6 +456,8 @@ fun CheckerApp(vm: CheckerViewModel) {
                             onLongClick = {
                                 if (!ui.selecting) vm.toggleSelection(app.packageName)
                             },
+                            stopEnabled = ui.connected,
+                            onStop = { vm.forceStop(app) },
                             onClick = {
                                 if (ui.selecting) vm.toggleSelection(app.packageName)
                                 else selectedPackage = app.packageName
@@ -664,6 +666,101 @@ private fun DrawerPanel(
             Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Text("Paznic CPU în fundal", modifier = Modifier.weight(1f))
             Switch(checked = ui.cpuWatch, onCheckedChange = onCpuWatchChange)
+        }
+
+        DrawerSection("Culori")
+        val themeVersion = ClayThemePrefs.version.value
+        val currentSide = ClayThemePrefs.side
+        val presets = remember(themeVersion, currentSide) {
+            if (currentSide == ClayThemePrefs.SIDE_BLACK) blackClayPresets else lightClayPresets
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable { ClayThemePrefs.setSide(ClayThemePrefs.SIDE_LIGHT) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFFF3F0FF))
+                    .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (currentSide == ClayThemePrefs.SIDE_LIGHT) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = "Selectat", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Fundal deschis", style = MaterialTheme.typography.bodyLarge)
+                Text("Clay Pop implicit", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable { ClayThemePrefs.setSide(ClayThemePrefs.SIDE_BLACK) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF000000))
+                    .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (currentSide == ClayThemePrefs.SIDE_BLACK) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = "Selectat", tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Fundal negru", style = MaterialTheme.typography.bodyLarge)
+                Text("Negru pur, pentru OLED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        FlowRow(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            presets.forEach { preset ->
+                val selected = preset.accent == ClayThemePrefs.accentFor(currentSide) &&
+                    preset.background == ClayThemePrefs.backgroundFor(currentSide)
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                        .clickable { ClayThemePrefs.applyPreset(preset) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(preset.accent)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
+                    )
+                    Text(
+                        text = preset.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
 
         DrawerSection("Limbă")
@@ -1491,6 +1588,8 @@ private fun AppRow(
     inWhiteList: Boolean,
     inBlackList: Boolean,
     onLongClick: () -> Unit,
+    stopEnabled: Boolean,
+    onStop: () -> Unit,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1594,6 +1693,19 @@ private fun AppRow(
                     text = app.pidLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // Oprire rapidă din listă, fără să intri în fișă. Lista albă e
+        // protejată în ViewModel (mesaj explicativ), verdictul colorează
+        // butonul; în selecție multiplă butonul dispare (tap = selecție).
+        if (app.running && !selecting) {
+            IconButton(onClick = onStop, enabled = stopEnabled) {
+                Icon(
+                    Icons.Default.Stop,
+                    contentDescription = "Oprește ${app.label}",
+                    tint = safetyColor(safety),
                 )
             }
         }

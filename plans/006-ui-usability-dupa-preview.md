@@ -33,6 +33,13 @@ explicită a utilizatorului: temă Clay Pop în `Theme.kt`/`PremiumUI.kt`,
 siguranță cu iconiță + text complet. Rămân de făcut din preview, ca pași
 următori ai acestui plan: acțiuni fixate jos în fișa aplicației și restul
 detaliilor (pasul 4), după spargerea UI-ului (004) și i18n (005).
+La cererea utilizatorului (2026-12-09, după prima verificare pe dispozitiv)
+s-au adăugat în același val: **fundal negru** ca variantă de temă și
+**reglaj fin de culori în panoul lateral** (preseturi accent+fundal pe
+părțile deschis/negru, model copiat din antigem:
+`ui/ClayPalette.kt` + `ui/ClayThemePrefs.kt`) și **buton de oprire rapidă
+pe rândul aplicației** din listă (fără intrarea în fișă; protejat de lista
+albă în ViewModel, ascuns în selecția multiplă).
 
 ## Why this matters
 

@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -20,26 +23,57 @@ import androidx.compose.ui.unit.dp
  * și bordură lila, text cu gradient piersică → roz → lila. Ținute aici ca
  * să nu îngroașe CheckerScreen.kt.
  */
-object Premium {
-    val Green = Color(0xFF2E9E62)
-    val Blue = Color(0xFF4A5FC1)
-    val Violet = Color(0xFF7A5FBF)
-    val Amber = Color(0xFFB97A00)
-    val Muted = Color(0xFF6A5F86)
+/** Paleta activă (fundal + accent), derivată în CheckerTheme din ClayThemePrefs. */
+data class PremiumPalette(
+    val surfaceBrush: Brush,
+    val border: Color,
+    val muted: Color,
+    val gradient: List<Color>,
+    val green: Color,
+    val blue: Color,
+    val violet: Color,
+    val amber: Color,
+    val red: Color,
+)
 
-    /** Bordură lila fină, vizibilă pe cardurile albe. */
-    val Border = Color(0xFFD9D2F2)
+object Premium {
+    /**
+     * Stare Compose: getterii de mai jos citesc această paletă, iar
+     * CheckerTheme o înlocuiește când se schimbă accentul/fundalul din
+     * panoul lateral — toată interfața se redesenează fără restart
+     * (același model ca snapshot-state din antigem).
+     */
+    var palette by mutableStateOf(
+        PremiumPalette(
+            surfaceBrush = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF1EBFF))),
+            border = Color(0xFFD9D2F2),
+            muted = Color(0xFF6A5F86),
+            gradient = listOf(Color(0xFFCD4D7D), Color(0xFFF2789F), Color(0xFF7A5FBF)),
+            green = Color(0xFF1E7A46),
+            blue = Color(0xFF2F5FD0),
+            violet = Color(0xFF6D4AC8),
+            amber = Color(0xFFB97A00),
+            red = Color(0xFFD92D20),
+        )
+    )
+
+    val Green: Color get() = palette.green
+    val Blue: Color get() = palette.blue
+    val Violet: Color get() = palette.violet
+    val Amber: Color get() = palette.amber
+    val Muted: Color get() = palette.muted
+
+    /** Bordură fină a cardurilor, din paleta activă. */
+    val Border: Color get() = palette.border
 
     /** Colțuri rotunde generoase — senzația de plastilină, nu de listă înghesuită. */
     val Shape = RoundedCornerShape(24.dp)
 
-    /** Suprafața cardului: alb sus → lila foarte deschis jos. */
-    val Surface = Brush.verticalGradient(
-        listOf(Color(0xFFFFFFFF), Color(0xFFF1EBFF)),
-    )
+    /** Suprafața cardului din paleta activă. */
+    val Surface: Brush get() = palette.surfaceBrush
 
-    /** Gradientul pentru cifrele mari: piersică → roz → lila (clay). */
-    val Gradient = listOf(Color(0xFFCD4D7D), Color(0xFFF2789F), Color(0xFF7A5FBF))
+    /** Gradientul pentru cifrele mari, din accentul ales. */
+    val Gradient: List<Color> get() = palette.gradient
 }
 
 /** Fundalul cu glow-uri pastelate (piersică sus-stânga, lila sus-dreapta, mentă jos), adaptat la dimensiunea ecranului. */

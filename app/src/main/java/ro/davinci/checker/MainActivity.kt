@@ -7,7 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import ro.davinci.checker.ui.CheckerApp
+import ro.davinci.checker.ui.ClayThemePrefs
 import ro.davinci.checker.ui.CheckerTheme
 import ro.davinci.checker.watch.CpuWatch
 
@@ -19,16 +21,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Dacă paznicul CPU era pornit, procesul poate fi fost omorât între timp;
         // pornirea se face din activitate, deci e permisă.
+        ClayThemePrefs.init(applicationContext)
         if (CpuWatch.isEnabled(this)) {
             runCatching { CpuWatch.setEnabled(this, true) }
         }
-        // Tema Clay Pop e deschisă indiferent de modul noapte al sistemului,
-        // deci iconițele barelor trebuie închise la culoare pe fundalul deschis.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-        )
         setContent {
+            // Barele de sistem urmează varianta de fundal (deschis/negru):
+            // iconițe închise pe fundal deschis, deschise pe negru.
+            val side = ClayThemePrefs.side
+            val activity = this
+            SideEffect {
+                val style = if (side == ClayThemePrefs.SIDE_BLACK) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
             CheckerTheme {
                 CheckerApp(viewModel)
             }
