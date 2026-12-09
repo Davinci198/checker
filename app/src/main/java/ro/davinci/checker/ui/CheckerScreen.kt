@@ -1354,7 +1354,7 @@ private fun AppRow(
                 if (isForeground) Badge("prim-plan", CheckerAmber)
                 else if (app.running) Badge("fundal", CheckerGreen)
                 if (showSafety && app.running && !inWhiteList) {
-                    Badge(app.safety.short, safetyColor(safety))
+                    Badge(safety.short, safetyColor(safety))
                 }
                 if (bloat != null) {
                     Badge(bloat.shortLabel, bloatColor(bloat.verdict))

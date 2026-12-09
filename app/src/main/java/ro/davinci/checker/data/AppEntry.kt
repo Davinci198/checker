@@ -59,9 +59,6 @@ data class AppEntry(
         else -> ""
     }
 
-    /** Poate fi oprită fără să afecteze telefonul, cât timp rulează. */
-    val safeToStop: Boolean get() = safety == StopSafety.SAFE
-
     /** „12 fire” — numărul de fire din toate procesele aplicației. */
     val threadsLabel: String = when {
         threadCount <= 0 -> ""

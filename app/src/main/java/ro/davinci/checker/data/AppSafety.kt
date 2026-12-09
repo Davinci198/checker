@@ -42,6 +42,11 @@ class SafetyAdvisor(private val context: Context) {
         val sms: String? = null,
         val accessibility: Set<String> = emptySet(),
         val admins: Set<String> = emptySet(),
+        /**
+         * False când rolurile nu s-au putut citi la această scanare. Verdictul
+         * nu are voie să fie SAFE în starea asta: necunoscut nu înseamnă sigur.
+         */
+        val available: Boolean = true,
     )
 
     private val pm: PackageManager = context.packageManager
@@ -55,82 +60,8 @@ class SafetyAdvisor(private val context: Context) {
         admins = deviceAdmins(),
     )
 
-    fun evaluate(app: AppEntry, roles: Roles): SafetyVerdict {
-        if (app.packageName == context.packageName) {
-            return SafetyVerdict(StopSafety.NEVER, "Este chiar aplicația Checker.")
-        }
-        if (app.uid < SafetyAdvisor.FIRST_APP_UID) {
-            return SafetyVerdict(
-                StopSafety.NEVER,
-                "Rulează cu UID de sistem (${app.uid}); oprirea ei poate destabiliza telefonul.",
-            )
-        }
-        if (app.packageName == "android" || app.packageName == "com.android.systemui") {
-            return SafetyVerdict(
-                StopSafety.NEVER,
-                "Face parte din interfața de bază a telefonului.",
-            )
-        }
-        if (app.isPersistent) {
-            return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este un proces persistent de sistem: Android îl repornește imediat.",
-            )
-        }
-
-        when (app.packageName) {
-            roles.launcher -> return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este lansatorul (ecranul principal). Oprirea lasă telefonul fără ecran de start.",
-            )
-            roles.keyboard -> return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este tastatura implicită. Fără ea nu mai poți scrie în nicio aplicație.",
-            )
-            roles.dialer -> return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este aplicația implicită pentru apeluri.",
-            )
-            roles.sms -> return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este aplicația implicită pentru SMS.",
-            )
-        }
-
-        if (app.packageName in roles.accessibility) {
-            return SafetyVerdict(
-                StopSafety.NEVER,
-                "Are un serviciu de accesibilitate activ; oprirea îl dezactivează.",
-            )
-        }
-        if (app.packageName in roles.admins) {
-            return SafetyVerdict(
-                StopSafety.NEVER,
-                "Este administrator de dispozitiv activ " +
-                    "(politici de securitate, ștergere de la distanță).",
-            )
-        }
-
-        if (app.hasForegroundService) {
-            return SafetyVerdict(
-                StopSafety.CAUTION,
-                "Are un serviciu în prim-plan (muzică, descărcare, navigație, VPN). " +
-                    "Oprirea îl întrerupe, dar aplicația poate fi repornită.",
-            )
-        }
-        if (app.isSystem) {
-            return SafetyVerdict(
-                StopSafety.CAUTION,
-                "Aplicație de sistem. De obicei poate fi oprită, dar alte funcții " +
-                    "s-ar putea să o repornească.",
-            )
-        }
-        return SafetyVerdict(
-            StopSafety.SAFE,
-            "Aplicație de utilizator, fără serviciu în prim-plan. " +
-                "Procesele ei se pot opri fără să afecteze telefonul.",
-        )
-    }
+    fun evaluate(app: AppEntry, roles: Roles): SafetyVerdict =
+        evaluateSafety(app, roles, context.packageName)
 
     // ------------------------------------------------------------- roluri
 
@@ -184,5 +115,96 @@ class SafetyAdvisor(private val context: Context) {
     companion object {
         /** Primul UID alocat aplicațiilor; sub el sunt procese de sistem. */
         const val FIRST_APP_UID = 10_000
+
+        /**
+         * Logica pură a verdictului, fără `Context`: primește numele propriului
+         * pachet ca parametru, ca testele unitare să o poată chema direct pe JVM.
+         * [SafetyAdvisor.evaluate] e învelișul subțire folosit în producție.
+         */
+        fun evaluateSafety(app: AppEntry, roles: Roles, selfPackage: String): SafetyVerdict {
+            if (app.packageName == selfPackage) {
+                return SafetyVerdict(StopSafety.NEVER, "Este chiar aplicația Checker.")
+            }
+            // Verificat înaintea UID-ului de sistem, ca motivul să fie cel
+            // specific; altfel ramura ar fi atinsă doar teoretic.
+            if (app.packageName == "android" || app.packageName == "com.android.systemui") {
+                return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Face parte din interfața de bază a telefonului.",
+                )
+            }
+            if (app.uid < FIRST_APP_UID) {
+                return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Rulează cu UID de sistem (${app.uid}); oprirea ei poate destabiliza telefonul.",
+                )
+            }
+            if (app.isPersistent) {
+                return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este un proces persistent de sistem: Android îl repornește imediat.",
+                )
+            }
+            if (!roles.available) {
+                return SafetyVerdict(
+                    StopSafety.CAUTION,
+                    "Nu am putut identifica rolurile sistemului la această scanare " +
+                        "(lansator, tastatură, apeluri, SMS). Oprește doar dacă știi ce este aplicația.",
+                )
+            }
+
+            when (app.packageName) {
+                roles.launcher -> return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este lansatorul (ecranul principal). Oprirea lasă telefonul fără ecran de start.",
+                )
+                roles.keyboard -> return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este tastatura implicită. Fără ea nu mai poți scrie în nicio aplicație.",
+                )
+                roles.dialer -> return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este aplicația implicită pentru apeluri.",
+                )
+                roles.sms -> return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este aplicația implicită pentru SMS.",
+                )
+            }
+
+            if (app.packageName in roles.accessibility) {
+                return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Are un serviciu de accesibilitate activ; oprirea îl dezactivează.",
+                )
+            }
+            if (app.packageName in roles.admins) {
+                return SafetyVerdict(
+                    StopSafety.NEVER,
+                    "Este administrator de dispozitiv activ " +
+                        "(politici de securitate, ștergere de la distanță).",
+                )
+            }
+
+            if (app.hasForegroundService) {
+                return SafetyVerdict(
+                    StopSafety.CAUTION,
+                    "Are un serviciu în prim-plan (muzică, descărcare, navigație, VPN). " +
+                        "Oprirea îl întrerupe, dar aplicația poate fi repornită.",
+                )
+            }
+            if (app.isSystem) {
+                return SafetyVerdict(
+                    StopSafety.CAUTION,
+                    "Aplicație de sistem. De obicei poate fi oprită, dar alte funcții " +
+                        "s-ar putea să o repornească.",
+                )
+            }
+            return SafetyVerdict(
+                StopSafety.SAFE,
+                "Aplicație de utilizator, fără serviciu în prim-plan. " +
+                    "Procesele ei se pot opri fără să afecteze telefonul.",
+            )
+        }
     }
 }
