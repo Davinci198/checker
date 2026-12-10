@@ -22,6 +22,8 @@
     <string name="colors_side_dark">Dark</string>
     <string name="colors_side_light">Light</string>
     <string name="colors_pick_preset">Choose a preset theme</string>
+    <string name="colors_custom">Custom</string>
+    <string name="colors_back">Back</string>
     <string name="colors_fine_tuning">Fine tuning</string>
     <string name="colors_fine_hint">Pick the accent, background and second colour with your finger or type the hex code. It applies instantly to the selected side.</string>
     <string name="color_accent">Accent</string>

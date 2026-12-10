@@ -22,6 +22,8 @@
     <string name="colors_side_dark">Întunecat</string>
     <string name="colors_side_light">Deschis</string>
     <string name="colors_pick_preset">Alege o temă prestabilită</string>
+    <string name="colors_custom">Personalizat</string>
+    <string name="colors_back">Înapoi</string>
     <string name="colors_fine_tuning">Reglaj fin</string>
     <string name="colors_fine_hint">Alege accentul, fundalul și a doua culoare cu degetul sau scrie codul hex. Schimbarea se aplică pe loc, pe partea selectată.</string>
     <string name="color_accent">Accent</string>

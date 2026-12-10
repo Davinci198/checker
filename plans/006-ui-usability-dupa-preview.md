@@ -57,7 +57,12 @@ ca preseturi în aplicație (paleta lor din CSS-ul mockupurilor, în
 (7774), cu paletele grupate pe cardurile lor; în panou, toate culorile sunt
 acum grupate într-un singur card compact (selector de parte + preseturi +
 reglaj fin pliat implicit), în loc să ocupe tot panoul. Traducerea EN a fost
-continuată cu tranșa 1 din planul 005.
+continuată cu tranșa 1 din planul 005. Ulterior (2026-12-10), la cererea
+utilizatorului, panoul lateral a fost ordonat cu submeniu: „Culori” e un
+rând în panoul principal (arată tema curentă) care se deschide într-un
+submeniu dedicat — înapoi cu săgeata, segment Întunecat/Deschis, teme
+prestabilite ca grid de previzualizări 2 coloane (fond = fundalul temei,
+pilulă = accentul, bifă pe tema activă), reglaj fin pliat sub ele.
 
 ## Why this matters
 

@@ -52,6 +52,8 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -615,6 +617,17 @@ private fun DrawerPanel(
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
     ) {
+        // Submeniul Culori: panoul principal ramane scurt; la atingerea
+        // randului Culori continutul se schimba pe loc cu submeniul aranjat
+        // (inapoi = sageata), in loc de tot blocul de culori in panou.
+        var showColors by remember { mutableStateOf(false) }
+        val colorThemeVersion = ClayThemePrefs.version.value
+        val colorSide = ClayThemePrefs.side
+        val sidePresets = if (colorSide == ClayThemePrefs.SIDE_BLACK) blackClayPresets else lightClayPresets
+        val currentPresetLabel = sidePresets.firstOrNull {
+            it.accent == ClayThemePrefs.accentFor(colorSide) &&
+                it.background == ClayThemePrefs.backgroundFor(colorSide)
+        }?.label ?: stringResource(R.string.colors_custom)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -675,39 +688,54 @@ private fun DrawerPanel(
         }
 
         DrawerSection(stringResource(R.string.colors_title))
-        val themeVersion = ClayThemePrefs.version.value
-        val currentSide = ClayThemePrefs.side
-        val presets = remember(themeVersion, currentSide) {
-            if (currentSide == ClayThemePrefs.SIDE_BLACK) blackClayPresets else lightClayPresets
-        }
-        var fineTuningOpen by remember { mutableStateOf(false) }
-
-        // Toate culorile grupate într-un singur card compact în panou (nu întinse
-        // pe tot panoul): selector de parte, preseturi, apoi reglajul fin pliat
-        // implicit (cele 3 pickere HSV se deschid la atingere, ca în antigem).
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!showColors) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { showColors = true }
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Text(currentPresetLabel, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            var fineTuningOpen by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { showColors = false }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.colors_back))
+                }
+                Text(
+                    text = stringResource(R.string.colors_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = currentPresetLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                modifier = Modifier.padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 listOf(
                     ClayThemePrefs.SIDE_BLACK to stringResource(R.string.colors_side_dark),
                     ClayThemePrefs.SIDE_LIGHT to stringResource(R.string.colors_side_light),
                 ).forEach { (value, label) ->
-                    val isSel = currentSide == value
+                    val isSel = colorSide == value
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (isSel) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surface,
+                                else MaterialTheme.colorScheme.surfaceVariant,
                             )
                             .border(
                                 1.dp,
@@ -733,49 +761,67 @@ private fun DrawerPanel(
                 text = stringResource(R.string.colors_pick_preset),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                presets.forEach { preset ->
-                    val selected = preset.accent == ClayThemePrefs.accentFor(currentSide) &&
-                        preset.background == ClayThemePrefs.backgroundFor(currentSide)
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surface,
-                            )
-                            .border(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(50),
-                            )
-                            .clickable { ClayThemePrefs.applyPreset(preset) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(preset.accent)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
-                        )
-                        Text(
-                            text = preset.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurface,
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                sidePresets.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { preset ->
+                            val selected = preset.accent == ClayThemePrefs.accentFor(colorSide) &&
+                                preset.background == ClayThemePrefs.backgroundFor(colorSide)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(62.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(preset.background)
+                                    .border(
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outlineVariant,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .clickable { ClayThemePrefs.applyPreset(preset) }
+                                    .padding(10.dp),
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(28.dp)
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(preset.accent),
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = preset.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = preset.background.bestForeground(),
+                                        maxLines = 1,
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .align(Alignment.BottomEnd),
+                                    )
+                                }
+                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -796,50 +842,55 @@ private fun DrawerPanel(
                 )
             }
             if (fineTuningOpen) {
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.colors_fine_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                ColorPicker(
-                    label = stringResource(R.string.color_accent),
-                    color = ClayThemePrefs.accentFor(currentSide),
-                    onColorChange = { next ->
-                        ClayThemePrefs.setThemeForSide(
-                            currentSide,
-                            next,
-                            ClayThemePrefs.backgroundFor(currentSide),
-                            ClayThemePrefs.secondFor(currentSide),
-                        )
-                    },
-                )
-                ColorPicker(
-                    label = stringResource(R.string.color_background),
-                    color = ClayThemePrefs.backgroundFor(currentSide),
-                    onColorChange = { next ->
-                        ClayThemePrefs.setThemeForSide(
-                            currentSide,
-                            ClayThemePrefs.accentFor(currentSide),
-                            next,
-                            ClayThemePrefs.secondFor(currentSide),
-                        )
-                    },
-                )
-                ColorPicker(
-                    label = stringResource(R.string.color_second),
-                    color = ClayThemePrefs.secondFor(currentSide),
-                    onColorChange = { next ->
-                        ClayThemePrefs.setThemeForSide(
-                            currentSide,
-                            ClayThemePrefs.accentFor(currentSide),
-                            ClayThemePrefs.backgroundFor(currentSide),
-                            next,
-                        )
-                    },
-                )
+                Spacer(Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ColorPicker(
+                        label = stringResource(R.string.color_accent),
+                        color = ClayThemePrefs.accentFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                next,
+                                ClayThemePrefs.backgroundFor(colorSide),
+                                ClayThemePrefs.secondFor(colorSide),
+                            )
+                        },
+                    )
+                    ColorPicker(
+                        label = stringResource(R.string.color_background),
+                        color = ClayThemePrefs.backgroundFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                ClayThemePrefs.accentFor(colorSide),
+                                next,
+                                ClayThemePrefs.secondFor(colorSide),
+                            )
+                        },
+                    )
+                    ColorPicker(
+                        label = stringResource(R.string.color_second),
+                        color = ClayThemePrefs.secondFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                ClayThemePrefs.accentFor(colorSide),
+                                ClayThemePrefs.backgroundFor(colorSide),
+                                next,
+                            )
+                        },
+                    )
+                }
             }
         }
 
+        if (!showColors) {
         DrawerSection(stringResource(R.string.language_title))
         val languageIsEn = java.util.Locale.getDefault().language == "en"
         Row(
@@ -872,6 +923,7 @@ private fun DrawerPanel(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 24.dp),
         )
+        }
     }
 }
 
