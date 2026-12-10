@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checker — preview UI v5 (panou lateral + stiluri noi)</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:#05070a; color:#e8edf5;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit}
+  button:focus-visible,input:focus-visible{outline:3px solid #60a5fa; outline-offset:2px}
+
+  .top{max-width:1160px;margin:0 auto;padding:24px 18px 4px}
+  .top h1{margin:0;font-size:23px;letter-spacing:-.3px}
+  .top h1 .tag{
+    display:inline-block;vertical-align:middle;margin-left:10px;font-size:11px;font-weight:800;letter-spacing:.6px;
+    padding:5px 10px;border-radius:999px;background:#f59e0b;color:#1c1202;
+  }
+  .top p{color:#93a1b8;margin:7px 0 0;font-size:15px;line-height:1.5;max-width:760px}
+  .controls{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:16px}
+  .group label{display:block;font-size:11px;font-weight:800;letter-spacing:1px;color:#7d8aa3;margin-bottom:7px;text-transform:uppercase}
+  .seg{display:inline-flex;background:#101722;border:1px solid #22304a;border-radius:999px;padding:4px;gap:4px}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:#9db0d4;border-radius:999px;cursor:pointer;
+    min-height:44px;padding:0 16px;font-weight:700;font-size:15px;
+  }
+  .seg button.active{background:#fff;color:#05070a}
+  .seg button.active.b{background:#059669;color:#fff}
+  .seg button.active.c{background:#d97706;color:#fff}
+
+  .layout{
+    max-width:1160px;margin:0 auto;padding:18px;display:grid;gap:22px;
+    grid-template-columns:290px minmax(340px,404px) 290px;align-items:start;
+  }
+  @media (max-width:1040px){.layout{grid-template-columns:1fr;justify-items:center}.notes{max-width:600px;width:100%}}
+  .notes{color:#9db0d4;font-size:14.5px;line-height:1.6}
+  .notes h2{color:#fff;font-size:16px;margin:20px 0 8px}
+  .notes h2:first-child{margin-top:0}
+  .notes p{margin:0 0 10px}
+  .notes b{color:#e8edf5}
+  .dirlist{display:grid;gap:10px}
+  .dircard{border:1px solid #22304a;border-radius:16px;padding:13px 15px;background:#0b111d;cursor:pointer;text-align:left;color:#9db0d4;width:100%}
+  .dircard.active{border-color:#f59e0b;color:#c6d2e8;background:#111a2b}
+  .dircard b{color:#fff;display:block;font-size:15px;margin-bottom:3px}
+  .swatches{display:flex;gap:5px;margin:8px 0 2px}
+  .swatches i{width:22px;height:12px;border-radius:4px;border:1px solid rgba(255,255,255,.18);display:block}
+  .trybox{margin-top:16px;border:1px solid #22304a;border-radius:16px;padding:14px 16px;background:#0b111d}
+
+  /* ================= TELEFON + TEMЕ ================= */
+  .phone{
+    --bg:#05070a; --surface:#10141b; --surface2:#161c26; --ink:#f4f7fc; --muted:#93a1b8; --faint:#66738c;
+    --line:#232d3f; --accent:#3b82f6; --accentink:#fff; --safe:#22c55e; --warn:#f59e0b; --bad:#f43f5e;
+    --radius:14px; --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    width:min(404px,100%);height:820px;max-height:calc(100vh - 30px);
+    background:var(--bg);color:var(--ink);font-family:var(--font);
+    border:1px solid #2b3d66;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  /* B — PAPER LIGHT */
+  .phone[data-dir="b"]{
+    --bg:#f8fafc; --surface:#ffffff; --surface2:#eef2f7; --ink:#0f172a; --muted:#475569; --faint:#8494ab;
+    --line:#dbe3ee; --accent:#1e3a5f; --accentink:#fff; --safe:#059669; --warn:#d97706; --bad:#dc2626;
+    --radius:22px; --font:Outfit,"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    border-color:#cbd7e6; box-shadow:0 30px 70px rgba(15,23,42,.25);
+  }
+  /* C — TERMINAL PRO */
+  .phone[data-dir="c"]{
+    --bg:#070b14; --surface:#0d1420; --surface2:#111a2b; --ink:#dbeafe; --muted:#7f95b8; --faint:#54688a;
+    --line:#1e3a5f; --accent:#d97706; --accentink:#140d02; --safe:#34d399; --warn:#f59e0b; --bad:#fb7185;
+    --radius:7px; --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"Fira Code",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    border-color:#1e3a5f; border-radius:18px;
+  }
+
+  .statusbar{display:flex;justify-content:space-between;padding:11px 22px 3px;font-size:13px;color:var(--muted);font-weight:600}
+  .statusbar .mono,.mono{font-family:var(--mono)}
+  .appbar{display:flex;align-items:center;gap:10px;padding:8px 16px 12px}
+  .logo{
+    width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;
+    background:var(--accent);color:var(--accentink);font-weight:900;font-size:20px;
+  }
+  .phone[data-dir="c"] .logo{border-radius:5px}
+  .phone[data-dir="b"] .logo{border-radius:14px}
+  .appbar .ttl{flex:1;min-width:0}
+  .appbar .ttl b{font-size:20px;display:block;line-height:1.1;letter-spacing:-.3px}
+  .connline{font-size:12.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:40%;background:var(--safe);margin-right:5px}
+  .phone[data-dir="c"] .dot{border-radius:2px}
+  .iconbtn{
+    appearance:none;border:1px solid transparent;background:transparent;color:var(--ink);
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
+  }
+  .iconbtn:hover{background:var(--surface2)}
+  .iconbtn svg{width:21px;height:21px}
+
+  .screen{display:none;flex:1;overflow-y:auto;padding:2px 16px 14px;min-height:0}
+  .screen.active{display:block}
+
+  .search{
+    display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:0 14px;min-height:54px;margin:4px 0 12px;
+  }
+  .search svg{width:19px;height:19px;color:var(--faint);flex:0 0 auto}
+  .search input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--ink);font-size:16px;font-family:inherit}
+  .search input::placeholder{color:var(--faint)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+  .cardhead{display:flex;justify-content:space-between;align-items:center}
+  .cardhead b{font-size:16px}
+  .phone[data-dir="c"] .cardhead b{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+  .linkbtn{appearance:none;border:0;background:transparent;color:var(--accent);font-weight:700;font-size:14.5px;min-height:44px;padding:0 6px;cursor:pointer}
+  .phone[data-dir="b"] .linkbtn{color:#059669}
+  .metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:10px}
+  /* A: bento — CPU mare, restul alăturat */
+  .phone[data-dir="a"] .metrics{grid-template-columns:1.35fr 1fr}
+  .phone[data-dir="a"] .metric:first-child{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
+  .phone[data-dir="a"] .metric:first-child .val{font-size:34px}
+  /* C: bandă mono densă */
+  .phone[data-dir="c"] .metrics{gap:6px}
+  .phone[data-dir="c"] .metric{padding:8px 10px}
+  .metric{background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;min-height:70px}
+  .phone[data-dir="b"] .metric{background:#f8fafc}
+  .metric small{display:block;color:var(--faint);font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+  .phone[data-dir="c"] .metric small{font-family:var(--mono);font-weight:600}
+  .metric .val{font-size:21px;font-weight:800;margin-top:2px;letter-spacing:-.4px}
+  .phone[data-dir="c"] .metric .val{font-family:var(--mono);font-weight:600}
+  .metric .sub{font-size:12px;color:var(--muted)}
+  .expanded{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .expanded.open{display:block}
+  .spark{width:100%;height:48px;display:block}
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:14.5px;border-bottom:1px dashed var(--line)}
+  .kv:last-of-type{border-bottom:0}
+  .kv span{color:var(--muted)} .kv b{text-align:right;font-weight:650}
+  .phone[data-dir="c"] .kv b,.phone[data-dir="c"] .kv span{font-family:var(--mono);font-size:13px}
+  .switchrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;font-size:15px}
+  .switch{width:56px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);position:relative;cursor:pointer;flex:0 0 auto;padding:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--muted);transition:left .16s,background .16s}
+  .switch.on{background:var(--accent)}
+  .switch.on::after{left:25px;background:var(--accentink)}
+  .phone[data-dir="b"] .switch.on{background:#059669}
+  .phone[data-dir="b"] .switch.on::after{background:#fff}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    appearance:none;white-space:nowrap;min-height:44px;padding:0 15px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:14.5px;
+  }
+  .phone[data-dir="c"] .chip{border-radius:5px;font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
+  .chip.active{background:var(--accent);color:var(--accentink);border-color:transparent}
+  .phone[data-dir="b"] .chip.active{background:#1e3a5f;color:#fff}
+  .chip .cnt{font-size:11.5px;opacity:.72;margin-left:5px;font-family:var(--mono)}
+  .hint{font-size:13px;color:var(--faint);line-height:1.45;margin:0 2px 10px}
+
+  .approw{
+    display:flex;gap:12px;align-items:center;width:100%;text-align:left;appearance:none;cursor:pointer;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);
+    padding:11px 13px;min-height:72px;margin-bottom:9px;font-family:inherit;
+  }
+  .approw:hover{background:var(--surface2)}
+  .phone[data-dir="c"] .approw{min-height:60px;margin-bottom:6px;padding:8px 11px}
+  .appicon{
+    width:48px;height:48px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;
+    font-size:20px;font-weight:900;color:#fff;background:var(--accent);
+  }
+  .phone[data-dir="a"] .appicon{border-radius:10px;background:#1d4ed8}
+  .phone[data-dir="b"] .appicon{border-radius:16px;background:#1e3a5f}
+  .phone[data-dir="c"] .appicon{border-radius:4px;background:#1e3a5f;font-family:var(--mono);font-size:16px}
+  .appmeta{flex:1;min-width:0}
+  .appname{display:block;font-size:16px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone[data-dir="c"] .appname{font-family:var(--mono);font-size:14.5px;font-weight:600}
+  .pkg{display:block;font-size:12px;color:var(--faint);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+  .bdg{
+    display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;padding:3px 9px;
+    border-radius:999px;border:1px solid var(--line);color:var(--muted);
+  }
+  .bdg svg{width:13px;height:13px}
+  .phone[data-dir="c"] .bdg{border-radius:3px;font-family:var(--mono);font-size:11px;text-transform:uppercase}
+  .bdg.safe{background:var(--safe);border-color:transparent;color:#04150a}
+  .phone[data-dir="b"] .bdg.safe{background:#d7f2e7;color:#065f46}
+  .bdg.caution{background:var(--warn);border-color:transparent;color:#1c1202}
+  .phone[data-dir="b"] .bdg.caution{background:#fdeeda;color:#92400e}
+  .bdg.never{background:var(--bad);border-color:transparent;color:#fff}
+  .phone[data-dir="b"] .bdg.never{background:#fde8e8;color:#991b1b}
+  .bdg.run{color:var(--safe)} .bdg.fg{color:var(--warn)}
+  .nums{text-align:right;flex:0 0 auto}
+  .nums .cpu{font-size:16px;font-weight:800;color:var(--warn)}
+  .phone[data-dir="c"] .nums .cpu{font-family:var(--mono)}
+  .nums .mem{display:block;font-size:12.5px;color:var(--muted)}
+  .phone[data-dir="c"] .nums .mem{font-family:var(--mono)}
+
+  .banner{
+    display:flex;gap:11px;align-items:center;border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;
+    font-size:14.5px;line-height:1.4;background:#2a2113;border:1px solid #6b5316;color:#fde9b8;
+  }
+  .phone[data-dir="b"] .banner{background:#fef3c7;border-color:#d97706;color:#78350f}
+  .phone[data-dir="c"] .banner{background:#221806;border-color:#92600a;color:#fde9b8;font-family:var(--mono);font-size:13px}
+  .banner svg{width:20px;height:20px;flex:0 0 auto}
+  .banner button{appearance:none;border:0;border-radius:12px;background:var(--warn);color:#1c1202;font-weight:800;min-height:44px;padding:0 14px;cursor:pointer;flex:0 0 auto}
+  .phone[data-dir="c"] .banner button{border-radius:4px;font-family:var(--mono)}
+
+  .sheethead{display:flex;gap:14px;align-items:center;margin:8px 0 12px}
+  .sheethead .appicon{width:58px;height:58px;font-size:24px}
+  .sheethead h2{margin:0;font-size:21px;letter-spacing:-.3px}
+  .verdictcard{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;border:1px solid var(--line);background:var(--surface)}
+  .verdictcard.ok{border-color:var(--safe)}
+  .verdictcard b{display:flex;align-items:center;gap:8px;font-size:16px}
+  .verdictcard svg{width:19px;height:19px}
+  .verdictcard p{margin:7px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+  .actionlist{display:grid;gap:9px;margin-top:12px}
+  .bigbtn{
+    appearance:none;width:100%;min-height:56px;border-radius:var(--radius);border:1px solid var(--line);
+    background:var(--surface);color:var(--ink);font-size:16px;font-weight:750;cursor:pointer;
+    display:flex;align-items:center;gap:12px;padding:0 17px;text-align:left;font-family:inherit;
+  }
+  .phone[data-dir="c"] .bigbtn{font-family:var(--mono);font-size:14px;text-transform:uppercase}
+  .bigbtn svg{width:21px;height:21px;flex:0 0 auto;color:var(--accent)}
+  .phone[data-dir="b"] .bigbtn svg{color:#059669}
+  .bigbtn.primary{background:var(--accent);color:var(--accentink);border-color:transparent;justify-content:center}
+  .phone[data-dir="b"] .bigbtn.primary{background:#1e3a5f}
+  .bigbtn.danger{background:transparent;color:var(--bad);justify-content:center}
+  .bigbtn.danger svg{color:var(--bad)}
+  .stickybar{position:sticky;bottom:0;margin:16px -16px -14px;padding:14px 16px 12px;background:linear-gradient(transparent,var(--bg) 35%)}
+
+  .method{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:16px;margin-bottom:12px}
+  .method h3{margin:0 0 6px;font-size:17px}
+  .method p{margin:0 0 13px;color:var(--muted);font-size:14.5px;line-height:1.55}
+  .tag{float:right;font-size:11px;font-weight:800;letter-spacing:.5px;padding:5px 10px;border-radius:999px;background:var(--accent);color:var(--accentink)}
+  .phone[data-dir="c"] .tag{border-radius:3px;font-family:var(--mono)}
+  .tag.alt{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .connectbtn{appearance:none;width:100%;min-height:54px;border:0;border-radius:var(--radius);cursor:pointer;background:var(--accent);color:var(--accentink);font-size:16px;font-weight:800;font-family:inherit}
+  .phone[data-dir="b"] .connectbtn{background:#1e3a5f}
+  .connectbtn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  .phone[data-dir="c"] .connectbtn{font-family:var(--mono);text-transform:uppercase;font-size:14px}
+
+  .tabbar{
+    display:flex;border-top:1px solid var(--line);background:var(--surface);padding:8px 10px calc(8px + 4px);gap:6px;
+  }
+  .tabbar button{
+    appearance:none;flex:1;border:0;background:transparent;color:var(--muted);cursor:pointer;min-height:52px;
+    border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;
+  }
+  .phone[data-dir="c"] .tabbar button{border-radius:4px;font-family:var(--mono);text-transform:uppercase}
+  .tabbar button svg{width:21px;height:21px}
+  .tabbar button.active{color:var(--accent);background:var(--surface2)}
+  .phone[data-dir="b"] .tabbar button.active{color:#1e3a5f;background:#e8eef7}
+  .foot-note{color:var(--faint);font-size:12.5px;text-align:center;padding:8px 14px 2px}
+
+/* === Palete A/C/F adaugate din v2 (7771) si v3 (7772), la cererea utilizatorului === */
+.phone[data-dir="d"]{
+--bg:#05070a; --surface:#10141b; --surface2:#161c26; --ink:#f4f7fc; --muted:#93a1b8; --faint:#66738c;
+--line:#232d3f; --accent:#3b82f6; --accentink:#fff; --safe:#22c55e; --warn:#f59e0b; --bad:#f43f5e;
+--radius:14px; --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+border-color:#232d3f; box-shadow:0 30px 70px rgba(0,0,0,.55);
+}
+.phone[data-dir="d"] .metrics{grid-template-columns:1.35fr 1fr}
+.phone[data-dir="d"] .metric:first-child{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
+.phone[data-dir="d"] .metric:first-child .val{font-size:34px}
+.phone[data-dir="d"] .appicon{border-radius:10px;background:#1d4ed8}
+.phone[data-dir="e"]{
+--bg:#070b14; --surface:#0d1420; --surface2:#111a2b; --ink:#dbeafe; --muted:#7f95b8; --faint:#54688a;
+--line:#1e3a5f; --accent:#d97706; --accentink:#140d02; --safe:#34d399; --warn:#f59e0b; --bad:#fb7185;
+--radius:7px; --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:"Fira Code",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+border-color:#1e3a5f; border-radius:18px;
+}
+.phone[data-dir="e"] .logo{border-radius:5px}
+.phone[data-dir="e"] .dot{border-radius:2px}
+.phone[data-dir="e"] .cardhead b{font-family:var(--mono);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.phone[data-dir="e"] .metrics{gap:6px}
+.phone[data-dir="e"] .metric{padding:8px 10px}
+.phone[data-dir="e"] .metric small{font-family:var(--mono);font-weight:600}
+.phone[data-dir="e"] .metric .val{font-family:var(--mono);font-weight:600}
+.phone[data-dir="e"] .kv b,.phone[data-dir="e"] .kv span{font-family:var(--mono);font-size:13px}
+.phone[data-dir="e"] .chip{border-radius:5px;font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
+.phone[data-dir="e"] .approw{min-height:60px;margin-bottom:6px;padding:8px 11px}
+.phone[data-dir="e"] .appicon{border-radius:4px;background:#1e3a5f;font-family:var(--mono);font-size:16px}
+.phone[data-dir="e"] .appname{font-family:var(--mono);font-size:14.5px;font-weight:600}
+.phone[data-dir="e"] .bdg{border-radius:3px;font-family:var(--mono);font-size:11px;text-transform:uppercase}
+.phone[data-dir="e"] .nums .cpu{font-family:var(--mono)}
+.phone[data-dir="e"] .nums .mem{font-family:var(--mono)}
+.phone[data-dir="e"] .banner{background:#221806;border-color:#92600a;color:#fde9b8;font-family:var(--mono);font-size:13px}
+.phone[data-dir="e"] .banner button{border-radius:4px;font-family:var(--mono)}
+.phone[data-dir="e"] .bigbtn{font-family:var(--mono);font-size:14px;text-transform:uppercase}
+.phone[data-dir="e"] .tag{border-radius:3px;font-family:var(--mono)}
+.phone[data-dir="e"] .connectbtn{font-family:var(--mono);text-transform:uppercase;font-size:14px}
+.phone[data-dir="e"] .tabbar button{border-radius:4px;font-family:var(--mono);text-transform:uppercase}
+.phone[data-dir="f"]{--bg:#0a0a0a;--surface:#131313;--surface2:#1c1c1c;--ink:#f5f5f5;--muted:#a3a3a3;--faint:#6f6f6f;--line:#2b2b2b;--accent:#d71921;--accentink:#fff;--safe:#f5f5f5;--warn:#f5f5f5;--bad:#d71921;--radius:16px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-color:#2b2b2b;background-image:radial-gradient(circle,#232323 1px,transparent 1.6px);background-size:14px 14px}
+.phone[data-dir="f"] .card,.phone[data-dir="f"] .approw,.phone[data-dir="f"] .method,.phone[data-dir="f"] .metric,.phone[data-dir="f"] .bigbtn,.phone[data-dir="f"] .search{border:1px solid #2b2b2b;box-shadow:none}
+.phone[data-dir="f"] .logo{background:#f5f5f5;color:#0a0a0a;border-radius:10px}
+.phone[data-dir="f"] .appicon{background:#1c1c1c;color:#f5f5f5;border:1px solid #333}
+.phone[data-dir="f"] .bdg.safe{background:#f5f5f5;color:#0a0a0a}
+.phone[data-dir="f"] .bdg.caution{background:transparent;color:#f5f5f5;border-color:#8a8a8a}
+.phone[data-dir="f"] .bdg.never{background:#d71921;color:#fff}
+.phone[data-dir="f"] .bdg.run{color:#f5f5f5}
+.phone[data-dir="f"] .bdg.fg{color:#a3a3a3}
+.phone[data-dir="f"] .connectbtn{background:#d71921}
+.phone[data-dir="f"] .bigbtn svg{color:#f5f5f5}
+.phone[data-dir="f"] .bigbtn.danger{color:#ff4d55}
+.phone[data-dir="f"] .bigbtn.danger svg{color:#ff4d55}
+.phone[data-dir="f"] .banner{background:#1c1c1c;border:1px solid #d71921;color:#f5f5f5}
+.phone[data-dir="f"] .banner button{background:#d71921;color:#fff}
+.phone[data-dir="f"] .tabbar button.active{color:#fff;background:#1c1c1c}
+.phone[data-dir="f"] .nums .cpu{color:#f5f5f5}
+.phone[data-dir="f"] .linkbtn{color:#f5f5f5;text-decoration:underline}
+</style>
+<style>
+  /* V3: D=editorial (implicit) / E=neubrutalist (data-dir=b) / F=mono industrial (data-dir=c). Dupa stilul v2, deci castiga in cascada. */
+  .phone{--bg:#f4f1e8;--surface:#fffdf7;--surface2:#eae4d3;--ink:#141310;--muted:#5c574d;--faint:#8a8578;--line:#141310;--accent:#d92323;--accentink:#fff;--safe:#157347;--warn:#e8890c;--bad:#d92323;--radius:3px;--font:"Helvetica Neue",Arial,system-ui,sans-serif}
+  .phone .card,.phone .approw,.phone .metric,.phone .bigbtn,.phone .method,.phone .search{border:1.5px solid #141310;box-shadow:none}
+  .phone .logo{border-radius:2px}
+  .phone[data-dir="a"] .metrics{grid-template-columns:1fr 1fr 1fr}
+  .phone[data-dir="a"] .metric:first-child{grid-row:auto}
+  .phone[data-dir="a"] .metric:first-child .val{font-size:21px}
+  .phone[data-dir="a"] .appicon{background:#141310;border-radius:2px}
+  .phone[data-dir="a"] .appbar .ttl b{font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:0}
+  .phone[data-dir="a"] .appname{font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:700}
+  .phone[data-dir="a"] .chip{border-radius:2px;text-transform:uppercase;letter-spacing:.6px}
+  .phone[data-dir="a"] .chip.active{background:#141310;color:#f4f1e8}
+  .phone[data-dir="a"] .bdg.safe{background:#157347;color:#fff}
+  .phone[data-dir="a"] .bdg.caution{background:#f2b705;color:#141310}
+  .phone[data-dir="a"] .bdg.never{background:#d92323;color:#fff}
+  .phone[data-dir="a"] .connectbtn{background:#d92323}
+  .phone[data-dir="a"] .linkbtn{color:#d92323}
+  .phone[data-dir="a"] .tabbar button.active{color:#d92323;background:#eae4d3}
+  .phone[data-dir="a"] .banner{background:#f7e3c2;border:1.5px solid #141310;color:#141310}
+  .phone[data-dir="a"] .banner button{background:#141310;color:#f4f1e8}
+  .phone[data-dir="b"]{--bg:#fff3d6;--surface:#fff;--surface2:#ffe9a8;--ink:#111;--muted:#3d3d3d;--faint:#6b6b6b;--line:#111;--accent:#2196f3;--accentink:#fff;--safe:#2fbf71;--warn:#ff9800;--bad:#ff5252;--radius:6px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:2px solid #111}
+  .phone[data-dir="b"] .card,.phone[data-dir="b"] .approw,.phone[data-dir="b"] .metric,.phone[data-dir="b"] .method,.phone[data-dir="b"] .search{border:3px solid #111;box-shadow:4px 4px 0 #111;border-radius:6px}
+  .phone[data-dir="b"] .chip{border:3px solid #111;box-shadow:3px 3px 0 #111;background:#fff;color:#111}
+  .phone[data-dir="b"] .chip.active{background:#ffeb3b;color:#111}
+  .phone[data-dir="b"] .bdg{border:2px solid #111;color:#111;background:#fff}
+  .phone[data-dir="b"] .bdg.safe{background:#2fbf71;color:#111}
+  .phone[data-dir="b"] .bdg.caution{background:#ffeb3b;color:#111}
+  .phone[data-dir="b"] .bdg.never{background:#ff5252;color:#111}
+  .phone[data-dir="b"] .bdg.run,.phone[data-dir="b"] .bdg.fg{color:#111}
+  .phone[data-dir="b"] .appicon{background:#ffeb3b;color:#111;border:3px solid #111;border-radius:6px;box-shadow:3px 3px 0 #111}
+  .phone[data-dir="b"] .logo{background:#ffeb3b;color:#111;border:3px solid #111;border-radius:6px;box-shadow:3px 3px 0 #111}
+  .phone[data-dir="b"] .bigbtn{border:3px solid #111;box-shadow:4px 4px 0 #111;background:#fff}
+  .phone[data-dir="b"] .bigbtn svg{color:#111}
+  .phone[data-dir="b"] .bigbtn.primary,.phone[data-dir="b"] .connectbtn{background:#2196f3;color:#fff;border:3px solid #111;box-shadow:4px 4px 0 #111}
+  .phone[data-dir="b"] .bigbtn.danger{background:#ff5252;color:#111}
+  .phone[data-dir="b"] .bigbtn.danger svg{color:#111}
+  .phone[data-dir="b"] .switch{border:3px solid #111;background:#fff}
+  .phone[data-dir="b"] .switch.on{background:#2fbf71}
+  .phone[data-dir="b"] .switch.on::after{background:#111}
+  .phone[data-dir="b"] .banner{background:#ff5252;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #111}
+  .phone[data-dir="b"] .banner button{background:#ffeb3b;color:#111;border:3px solid #111}
+  .phone[data-dir="b"] .tabbar button.active{background:#ffeb3b;color:#111}
+  .phone[data-dir="b"] .linkbtn{color:#111;text-decoration:underline}
+  .phone[data-dir="c"]{--bg:#0a0a0a;--surface:#131313;--surface2:#1c1c1c;--ink:#f5f5f5;--muted:#a3a3a3;--faint:#6f6f6f;--line:#2b2b2b;--accent:#d71921;--accentink:#fff;--safe:#f5f5f5;--warn:#f5f5f5;--bad:#d71921;--radius:16px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-color:#2b2b2b;background-image:radial-gradient(circle,#232323 1px,transparent 1.6px);background-size:14px 14px}
+  .phone[data-dir="c"] .card,.phone[data-dir="c"] .approw,.phone[data-dir="c"] .method,.phone[data-dir="c"] .metric,.phone[data-dir="c"] .bigbtn,.phone[data-dir="c"] .search{border:1px solid #2b2b2b;box-shadow:none}
+  .phone[data-dir="c"] .logo{background:#f5f5f5;color:#0a0a0a;border-radius:10px}
+  .phone[data-dir="c"] .appicon{background:#1c1c1c;color:#f5f5f5;border:1px solid #333}
+  .phone[data-dir="c"] .bdg.safe{background:#f5f5f5;color:#0a0a0a}
+  .phone[data-dir="c"] .bdg.caution{background:transparent;color:#f5f5f5;border-color:#8a8a8a}
+  .phone[data-dir="c"] .bdg.never{background:#d71921;color:#fff}
+  .phone[data-dir="c"] .bdg.run{color:#f5f5f5}
+  .phone[data-dir="c"] .bdg.fg{color:#a3a3a3}
+  .phone[data-dir="c"] .connectbtn{background:#d71921}
+  .phone[data-dir="c"] .bigbtn svg{color:#f5f5f5}
+  .phone[data-dir="c"] .bigbtn.danger{color:#ff4d55}
+  .phone[data-dir="c"] .bigbtn.danger svg{color:#ff4d55}
+  .phone[data-dir="c"] .banner{background:#1c1c1c;border:1px solid #d71921;color:#f5f5f5}
+  .phone[data-dir="c"] .banner button{background:#d71921;color:#fff}
+  .phone[data-dir="c"] .tabbar button.active{color:#fff;background:#1c1c1c}
+  .phone[data-dir="c"] .nums .cpu{color:#f5f5f5}
+  .phone[data-dir="c"] .linkbtn{color:#f5f5f5;text-decoration:underline}
+</style>
+<style>
+  /* V4: G=Material You Aurora (data-dir=a) / H=Blueprint (data-dir=b) / I=Terracotta Tactile (data-dir=c). Ultimul strat, castiga in cascada. */
+  .phone[data-dir="a"]{--bg:#fffbfe;--surface:#ffffff;--surface2:#f3edf7;--ink:#1d1b24;--muted:#5f5a6e;--faint:#938da3;--line:#e8def8;--accent:#6750a4;--accentink:#fff;--safe:#146c2e;--warn:#8a5a00;--bad:#b3261e;--radius:24px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:#fffbfe;background-image:radial-gradient(560px 380px at 95% -5%,#ffd9ec,transparent),radial-gradient(520px 400px at -15% 28%,#cdeedd,transparent),radial-gradient(680px 480px at 50% 112%,#d6e4ff,transparent)}
+  .phone[data-dir="a"] .card,.phone[data-dir="a"] .approw,.phone[data-dir="a"] .method{border:1px solid #e8def8;box-shadow:0 8px 24px rgba(103,80,164,.10);border-radius:24px}
+  .phone[data-dir="a"] .metric{border:1px solid transparent;box-shadow:none;border-radius:20px;background:#f3edf7}
+  .phone[data-dir="a"] .search{border-radius:999px;border:1px solid #e8def8;box-shadow:0 6px 18px rgba(103,80,164,.08)}
+  .phone[data-dir="a"] .chip{border-radius:999px;text-transform:none;letter-spacing:0}
+  .phone[data-dir="a"] .chip.active{background:#6750a4;color:#fff}
+  .phone[data-dir="a"] .bigbtn,.phone[data-dir="a"] .connectbtn{border-radius:999px}
+  .phone[data-dir="a"] .appicon{background:#e8def8;color:#381e72;border-radius:16px}
+  .phone[data-dir="a"] .logo{background:#6750a4;color:#fff;border-radius:16px}
+  .phone[data-dir="a"] .appname{font-family:var(--font);font-size:16px;font-weight:650}
+  .phone[data-dir="a"] .appbar .ttl b{font-family:var(--font);font-size:20px}
+  .phone[data-dir="a"] .bdg.safe{background:#c9f2d4;color:#0d5227;border-color:transparent}
+  .phone[data-dir="a"] .bdg.caution{background:#ffe08a;color:#6b4e00;border-color:transparent}
+  .phone[data-dir="a"] .bdg.never{background:#ffd8d6;color:#8c1d18;border-color:transparent}
+  .phone[data-dir="a"] .bdg.run{color:#146c2e}.phone[data-dir="a"] .bdg.fg{color:#8a5a00}
+  .phone[data-dir="a"] .tabbar{margin:10px 12px 12px;border:1px solid #e8def8;border-radius:999px;background:#fff;box-shadow:0 10px 24px rgba(103,80,164,.14)}
+  .phone[data-dir="a"] .tabbar button{border-radius:999px}
+  .phone[data-dir="a"] .tabbar button.active{background:#e8def8;color:#381e72}
+  .phone[data-dir="a"] .banner{background:#ffe08a;border-color:transparent;color:#4a3500;border-radius:20px}
+  .phone[data-dir="a"] .banner button{background:#1d1b24;color:#fffbfe;border-radius:999px}
+  .phone[data-dir="a"] .linkbtn{color:#6750a4}
+  .phone[data-dir="a"] .verdictcard.ok{border-color:#146c2e}
+  .phone[data-dir="b"]{--bg:#0f3b6e;--surface:#16447a;--surface2:#1b4f8a;--ink:#eaf4ff;--muted:#a9c7e8;--faint:#6f97c4;--line:#7fb2e5;--accent:#ffd54f;--accentink:#231a00;--safe:#0d3b2e;--warn:#ffd54f;--bad:#fff;--radius:4px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-radius:10px;border:1px solid #7fb2e5;background-color:#0f3b6e;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px}
+  .phone[data-dir="b"] .card,.phone[data-dir="b"] .approw,.phone[data-dir="b"] .metric,.phone[data-dir="b"] .method,.phone[data-dir="b"] .search,.phone[data-dir="b"] .bigbtn{border:1.5px dashed #7fb2e5;box-shadow:none;border-radius:4px}
+  .phone[data-dir="b"] .chip{border:1.5px dashed #7fb2e5;box-shadow:none;border-radius:4px;font-family:var(--mono);text-transform:uppercase}
+  .phone[data-dir="b"] .chip.active{background:#ffd54f;color:#231a00;border-style:solid;border-color:#fff}
+  .phone[data-dir="b"] .appicon{background:transparent;border:1.5px dashed #bfe0ff;color:#eaf4ff;border-radius:4px;box-shadow:none}
+  .phone[data-dir="b"] .logo{background:#fff;color:#0f3b6e;border-radius:2px;box-shadow:none;border:none}
+  .phone[data-dir="b"] .appname{font-family:var(--mono);font-size:14px}
+  .phone[data-dir="b"] .metric small{font-family:var(--mono)}
+  .phone[data-dir="b"] .bdg{font-family:var(--mono);text-transform:uppercase;border-radius:2px}
+  .phone[data-dir="b"] .bdg.safe{background:#d9fff0;color:#063b2a;border-color:transparent}
+  .phone[data-dir="b"] .bdg.caution{background:#ffd54f;color:#231a00;border-color:transparent}
+  .phone[data-dir="b"] .bdg.never{background:#fff;color:#b91c1c;border-color:#fff}
+  .phone[data-dir="b"] .bdg.run{color:#bfffd9}.phone[data-dir="b"] .bdg.fg{color:#ffd54f}
+  .phone[data-dir="b"] .bigbtn.primary,.phone[data-dir="b"] .connectbtn{background:#ffd54f;color:#231a00;border-style:solid;border-color:#fff;box-shadow:none}
+  .phone[data-dir="b"] .banner{background:#ffd54f;color:#231a00;border:1.5px dashed #fff;box-shadow:none}
+  .phone[data-dir="b"] .banner button{background:#0f3b6e;color:#eaf4ff;border:1px solid #fff;box-shadow:none}
+  .phone[data-dir="b"] .tabbar{background:#0c2d52;border-top:1.5px dashed #7fb2e5}
+  .phone[data-dir="b"] .tabbar button.active{background:transparent;color:#ffd54f}
+  .phone[data-dir="b"] .nums .cpu{color:#ffd54f;font-family:var(--mono)}
+  .phone[data-dir="b"] .linkbtn{color:#ffd54f;font-family:var(--mono)}
+  .phone[data-dir="b"] .switch.on::after{background:#231a00}
+  .phone[data-dir="c"]{--bg:#f5f0e1;--surface:#fffaf0;--surface2:#efe3cb;--ink:#3b2a20;--muted:#7a6552;--faint:#a6907a;--line:#dcc7a8;--accent:#c67b5c;--accentink:#fff7ed;--safe:#3d5231;--warn:#7a4a08;--bad:#8c2b1f;--radius:18px;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-image:none;border-color:#d4c4a8}
+  .phone[data-dir="c"] .card,.phone[data-dir="c"] .approw,.phone[data-dir="c"] .method,.phone[data-dir="c"] .metric,.phone[data-dir="c"] .search{border:1.5px solid #dcc7a8;box-shadow:0 3px 0 rgba(139,90,43,.16),0 10px 24px rgba(139,90,43,.08);border-radius:18px}
+  .phone[data-dir="c"] .bigbtn,.phone[data-dir="c"] .connectbtn,.phone[data-dir="c"] .chip{box-shadow:0 4px 0 #9c5a3c;border:1.5px solid #a96a4a}
+  .phone[data-dir="c"] .chip{font-family:var(--font);text-transform:none;letter-spacing:0}
+  .phone[data-dir="c"] .chip.active{background:#c67b5c;color:#fff7ed}
+  .phone[data-dir="c"] .appicon{background:#c67b5c;color:#fff7ed;border:1.5px solid #a96a4a;border-radius:14px;box-shadow:0 3px 0 #9c5a3c;font-family:var(--font)}
+  .phone[data-dir="c"] .logo{background:#c67b5c;color:#fff7ed;border-radius:14px;box-shadow:0 3px 0 #9c5a3c}
+  .phone[data-dir="c"] .appname{font-family:var(--font);font-size:16px;font-weight:750}
+  .phone[data-dir="c"] .cardhead b{font-family:var(--font);text-transform:none;letter-spacing:0;font-size:16px}
+  .phone[data-dir="c"] .metric small{font-family:var(--font)}
+  .phone[data-dir="c"] .bdg{font-family:var(--font);text-transform:none}
+  .phone[data-dir="c"] .bdg.safe{background:#dfe8cf;color:#3d5231;border-color:transparent}
+  .phone[data-dir="c"] .bdg.caution{background:#fbe3b8;color:#7a4a08;border-color:transparent}
+  .phone[data-dir="c"] .bdg.never{background:#f6cfc9;color:#8c2b1f;border-color:transparent}
+  .phone[data-dir="c"] .bdg.run{color:#5b7553}.phone[data-dir="c"] .bdg.fg{color:#b97a1f}
+  .phone[data-dir="c"] .bigbtn.primary,.phone[data-dir="c"] .connectbtn{background:#c67b5c;color:#fff7ed}
+  .phone[data-dir="c"] .bigbtn.danger{color:#b23a2e}
+  .phone[data-dir="c"] .bigbtn.danger svg{color:#b23a2e}
+  .phone[data-dir="c"] .tabbar{background:#fffaf0;border-top:1.5px solid #e3d2b8}
+  .phone[data-dir="c"] .tabbar button.active{background:#f3e0cd;color:#9c4a2d}
+  .phone[data-dir="c"] .banner{background:#fbe3b8;color:#5f3d0a;border:1.5px solid #d9a441;box-shadow:0 3px 0 rgba(139,90,43,.25)}
+  .phone[data-dir="c"] .banner button{background:#c67b5c;color:#fff7ed;box-shadow:0 3px 0 #9c5a3c}
+  .phone[data-dir="c"] .switch.on{background:#6b7b3c}
+  .phone[data-dir="c"] .switch.on::after{background:#fff7ed}
+  .phone[data-dir="c"] .linkbtn{color:#b5651d}
+  .phone[data-dir="c"] .verdictcard.ok{border-color:#6b7b3c}
+  .phone[data-dir="c"] .connectbtn{font-family:var(--font);text-transform:none}
+</style>
+<style>
+  /* V5: J=Clay Pop (a) / K=Retro Pixel (b) / L=Y2K Chrome (c) + panou lateral swipe. Ultimul strat. */
+  .phone{position:relative}
+  .phone[data-dir="a"]{--bg:#f3f0ff;--surface:#ffffff;--surface2:#e6e6fa;--ink:#2e2340;--muted:#6a5f86;--faint:#9a8fb5;--line:#d9d2f2;--accent:#f2789f;--accentink:#fff;--safe:#2e9e62;--warn:#b97a00;--bad:#e5484d;--radius:24px;background-image:none;background-color:#f3f0ff}
+  .phone[data-dir="a"] .card,.phone[data-dir="a"] .approw,.phone[data-dir="a"] .method,.phone[data-dir="a"] .search{border:2px solid #ffffff;border-radius:24px;box-shadow:inset 2px 2px 6px rgba(255,255,255,.95),inset -6px -6px 12px rgba(120,100,180,.16),0 10px 20px rgba(120,90,180,.14)}
+  .phone[data-dir="a"] .metric{border:2px solid #fff;border-radius:20px;background:#e6e6fa;box-shadow:inset 2px 2px 5px rgba(255,255,255,.9),inset -5px -5px 10px rgba(120,100,180,.15)}
+  .phone[data-dir="a"] .bigbtn,.phone[data-dir="a"] .connectbtn{border:2px solid #fff;border-radius:999px;box-shadow:inset 2px 2px 5px rgba(255,255,255,.85),inset -5px -5px 10px rgba(120,90,160,.15),0 8px 16px rgba(120,90,180,.18)}
+  .phone[data-dir="a"] .bigbtn.primary,.phone[data-dir="a"] .connectbtn{background:linear-gradient(135deg,#fdbcb4,#ff8fab);color:#40142a}
+  .phone[data-dir="a"] .chip{border:2px solid #fff;border-radius:999px;background:#fff;box-shadow:inset 2px 2px 4px #fff,inset -4px -4px 8px rgba(120,100,180,.12),0 6px 12px rgba(120,90,180,.12)}
+  .phone[data-dir="a"] .chip.active{background:#ff8fab;color:#40142a}
+  .phone[data-dir="a"] .appicon{background:#fdbcb4;color:#6b2d20;border:2px solid #fff;border-radius:18px;box-shadow:inset 2px 2px 4px rgba(255,255,255,.8),inset -4px -4px 8px rgba(180,90,70,.20)}
+  .phone[data-dir="a"] .logo{background:#98ff98;color:#14532d;border:2px solid #fff;border-radius:18px;box-shadow:inset 2px 2px 4px rgba(255,255,255,.85),inset -4px -4px 8px rgba(40,140,70,.18)}
+  .phone[data-dir="a"] .bdg{border-color:transparent;border-radius:999px}
+  .phone[data-dir="a"] .bdg.safe{background:#c9f7dd;color:#0b4d2c}
+  .phone[data-dir="a"] .bdg.caution{background:#ffe9b8;color:#6e4700}
+  .phone[data-dir="a"] .bdg.never{background:#ffd3d3;color:#8c1d18}
+  .phone[data-dir="a"] .tabbar{margin:10px 12px 12px;border:2px solid #fff;border-radius:999px;background:#fff;box-shadow:inset 2px 2px 5px #fff,inset -5px -5px 10px rgba(120,100,180,.14),0 10px 20px rgba(120,90,180,.16)}
+  .phone[data-dir="a"] .tabbar button{border-radius:999px}
+  .phone[data-dir="a"] .tabbar button.active{background:#e6e6fa;color:#4c2a85}
+  .phone[data-dir="a"] .banner{background:#ffe9b8;color:#6e4700;border:2px solid #fff;border-radius:20px;box-shadow:inset 2px 2px 5px rgba(255,255,255,.8)}
+  .phone[data-dir="a"] .banner button{background:#2e2340;color:#fff}
+  .phone[data-dir="a"] .linkbtn{color:#c2437a}
+  .phone[data-dir="a"] .switch.on{background:#2e9e62}
+  .phone[data-dir="b"]{--bg:#0f380f;--surface:#1e5226;--surface2:#306230;--ink:#d8f79a;--muted:#9bbc0f;--faint:#7fa653;--line:#9bbc0f;--accent:#9bbc0f;--accentink:#0f380f;--safe:#d8f79a;--warn:#d8f79a;--bad:#d8f79a;--radius:0px;--font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background-image:none;background-color:#0f380f;border:2px solid #9bbc0f;border-radius:8px}
+  .phone[data-dir="b"] .card,.phone[data-dir="b"] .approw,.phone[data-dir="b"] .metric,.phone[data-dir="b"] .method,.phone[data-dir="b"] .search,.phone[data-dir="b"] .bigbtn{border:3px solid #9bbc0f;border-radius:0;box-shadow:4px 4px 0 #04150a;background:#1e5226}
+  .phone[data-dir="b"] .chip{border:3px solid #9bbc0f;border-radius:0;box-shadow:3px 3px 0 #04150a;background:#1e5226;color:#d8f79a;font-family:var(--mono);text-transform:uppercase}
+  .phone[data-dir="b"] .chip.active{background:#9bbc0f;color:#0f380f;border-style:solid}
+  .phone[data-dir="b"] .appicon{background:#306230;color:#d8f79a;border:3px solid #9bbc0f;border-radius:0;box-shadow:3px 3px 0 #04150a;font-family:var(--mono)}
+  .phone[data-dir="b"] .logo{background:#9bbc0f;color:#0f380f;border:3px solid #d8f79a;border-radius:0;box-shadow:3px 3px 0 #04150a}
+  .phone[data-dir="b"] .cardhead b{font-family:var(--mono);text-transform:uppercase;font-size:13px;letter-spacing:1px}
+  .phone[data-dir="b"] .bdg{border-radius:0;font-family:var(--mono);text-transform:uppercase}
+  .phone[data-dir="b"] .bdg.safe{background:#d8f79a;color:#0f380f;border:2px solid #d8f79a}
+  .phone[data-dir="b"] .bdg.caution{background:transparent;color:#d8f79a;border:2px dashed #d8f79a}
+  .phone[data-dir="b"] .bdg.never{background:#0f380f;color:#ffffff;border:2px solid #ffffff}
+  .phone[data-dir="b"] .bdg.run{color:#d8f79a}.phone[data-dir="b"] .bdg.fg{color:#9bbc0f}
+  .phone[data-dir="b"] .bigbtn.primary,.phone[data-dir="b"] .connectbtn{background:#9bbc0f;color:#0f380f;border:3px solid #d8f79a;border-radius:0;box-shadow:4px 4px 0 #04150a;font-family:var(--mono);text-transform:uppercase}
+  .phone[data-dir="b"] .bigbtn.danger{color:#ffffff}
+  .phone[data-dir="b"] .bigbtn.danger svg{color:#ffffff}
+  .phone[data-dir="b"] .banner{background:#306230;color:#d8f79a;border:3px dashed #d8f79a;box-shadow:none;border-radius:0}
+  .phone[data-dir="b"] .banner button{background:#d8f79a;color:#0f380f;border:2px solid #d8f79a;border-radius:0;box-shadow:none;font-family:var(--mono)}
+  .phone[data-dir="b"] .tabbar{background:#081f08;border-top:3px solid #9bbc0f;margin:0;border-radius:0;box-shadow:none}
+  .phone[data-dir="b"] .tabbar button{border-radius:0;font-family:var(--mono);text-transform:uppercase}
+  .phone[data-dir="b"] .tabbar button.active{background:#9bbc0f;color:#0f380f}
+  .phone[data-dir="b"] .switch{border:3px solid #9bbc0f;border-radius:0;background:#1e5226}
+  .phone[data-dir="b"] .switch.on{background:#9bbc0f}
+  .phone[data-dir="b"] .switch.on::after{background:#0f380f;border-radius:0}
+  .phone[data-dir="b"] .linkbtn{color:#d8f79a;font-family:var(--mono)}
+  .phone[data-dir="b"] .nums .cpu{color:#d8f79a}
+  .phone[data-dir="c"]{--bg:#dfe3ea;--surface:#f5f7fb;--surface2:#e6eaf2;--ink:#23263b;--muted:#5d637e;--faint:#8b91a8;--line:#c3cad9;--accent:#7a6cff;--accentink:#fff;--safe:#0e9f6e;--warn:#b97e00;--bad:#e5486c;--radius:24px;background-image:none;background-color:#dfe3ea}
+  .phone[data-dir="c"] .card,.phone[data-dir="c"] .approw,.phone[data-dir="c"] .method,.phone[data-dir="c"] .metric,.phone[data-dir="c"] .search{background:linear-gradient(160deg,#ffffff,#eef1f8);border:1px solid rgba(255,255,255,.95);box-shadow:0 12px 26px rgba(90,100,140,.20),inset 0 1px 0 #fff;border-radius:24px}
+  .phone[data-dir="c"] .bigbtn,.phone[data-dir="c"] .connectbtn{background:linear-gradient(120deg,#c0c0c0,#ffffff 35%,#ffd9ec 62%,#bfe9ff);color:#23263b;border:1px solid #fff;border-radius:999px;box-shadow:0 8px 18px rgba(90,100,140,.25),inset 0 1px 0 #fff}
+  .phone[data-dir="c"] .bigbtn svg{color:#23263b}
+  .phone[data-dir="c"] .bigbtn.danger{color:#c22a52}
+  .phone[data-dir="c"] .bigbtn.danger svg{color:#c22a52}
+  .phone[data-dir="c"] .chip{background:#fff;border:1px solid #c3cad9;box-shadow:0 4px 10px rgba(90,100,140,.12)}
+  .phone[data-dir="c"] .chip.active{background:linear-gradient(120deg,#c0c0c0,#fff 40%,#ffd9ec 65%,#bfe9ff);color:#23263b;border-color:#fff}
+  .phone[data-dir="c"] .appicon{background:linear-gradient(135deg,#ffd9ec,#bfe9ff);color:#23263b;border:1px solid #fff;border-radius:18px;box-shadow:0 8px 16px rgba(90,100,140,.22),inset 0 1px 0 #fff}
+  .phone[data-dir="c"] .logo{background:linear-gradient(120deg,#c0c0c0,#fff 40%,#ffd9ec 65%,#bfe9ff);color:#23263b;border:1px solid #fff;border-radius:16px;box-shadow:0 8px 16px rgba(90,100,140,.25)}
+  .phone[data-dir="c"] .bdg.safe{background:#c8f7e3;color:#065f46;border-color:transparent}
+  .phone[data-dir="c"] .bdg.caution{background:#fff0bf;color:#7a5a00;border-color:transparent}
+  .phone[data-dir="c"] .bdg.never{background:#ffd9e4;color:#9d1039;border-color:transparent}
+  .phone[data-dir="c"] .bdg.run{color:#0e9f6e}.phone[data-dir="c"] .bdg.fg{color:#b97e00}
+  .phone[data-dir="c"] .tabbar{margin:10px 12px 12px;border:1px solid #fff;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 12px 24px rgba(90,100,140,.22)}
+  .phone[data-dir="c"] .tabbar button{border-radius:999px}
+  .phone[data-dir="c"] .tabbar button.active{background:#23263b;color:#fff}
+  .phone[data-dir="c"] .banner{background:linear-gradient(120deg,#ffd9ec,#bfe9ff);color:#23263b;border:1px solid #fff}
+  .phone[data-dir="c"] .banner button{background:#23263b;color:#fff;border-radius:999px;box-shadow:none}
+  .phone[data-dir="c"] .appbar .ttl b{background:linear-gradient(120deg,#23263b,#7a6cff,#e5486c);-webkit-background-clip:text;background-clip:text;color:transparent}
+  /* panou lateral (drawer) — swipe dreapta deschide, swipe stanga / tap pe scrim inchide */
+  .scrim{position:absolute;inset:0;background:rgba(5,5,12,.48);opacity:0;pointer-events:none;transition:opacity .25s;z-index:39}
+  .phone.drawer-open .scrim{opacity:1;pointer-events:auto}
+  .drawer{position:absolute;top:0;left:0;bottom:0;width:79%;max-width:302px;z-index:40;transform:translateX(-103%);transition:transform .28s cubic-bezier(.2,0,0,1);background:var(--surface);color:var(--ink);border-right:1.5px solid var(--line);border-top-right-radius:var(--radius);border-bottom-right-radius:var(--radius);overflow-y:auto;padding:18px 16px 20px;display:flex;flex-direction:column;gap:4px}
+  .phone.drawer-open .drawer{transform:none}
+  .drawerhead{display:flex;align-items:center;gap:10px;padding:2px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .drawerhead .logo{width:38px;height:38px;font-size:18px}
+  .drawerhead b{font-size:18px;display:block;line-height:1.1}
+  .drawerhead small{color:var(--muted);font-family:var(--mono);font-size:11px}
+  .drawerhead .iconbtn{margin-left:auto}
+  .drawer h4{margin:16px 4px 7px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);font-family:var(--mono)}
+  .ditem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:52px;padding:8px 12px;border-radius:var(--radius);border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;font-size:15.5px;font-weight:650}
+  .ditem:hover{background:var(--surface2)}
+  .ditem svg{width:20px;height:20px;color:var(--accent);flex:0 0 auto}
+  .phone[data-dir="b"] .ditem svg{color:var(--ink)}
+  .ditem .cnt{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .ditem .switch{margin-left:auto}
+  .drawer .foot{margin-top:auto;padding-top:16px;color:var(--faint);font-size:12px;font-family:var(--mono)}
+  .swipehint{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--faint);font-size:12.5px;margin:0 0 10px}
+  .swipehint svg{width:17px;height:17px;color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- icoane SVG (fara emoji ca iconite structurale) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="19" cy="18" r="2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.2 8-10V5l-8-3-8 3v7c0 6.8 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-octagon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9.5 3v18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <h1>Checker — v5: stiluri noi + panou lateral<span class="tag">PREVIEW v5 · MOCKUP</span></h1>
+  <p>Trei stiluri care nu au apărut în v1–v4: claymorphism moale ca plastilina,
+  pixel retro ca un joc pe consolă și chrome Y2K irizat. În plus, ce ai cerut:
+  <b>glisează spre dreapta pe ecranul telefonului</b> și se deschide panoul
+  lateral din stânga (glisare stânga, tap pe fundal sau Esc îl închid).</p>
+
+  <div class="controls">
+    <div class="group">
+      <label>Direcția vizuală</label>
+      <div class="seg" role="group" aria-label="Direcție vizuală">
+        <button type="button" data-dir="a" class="active">J · Clay Pop</button>
+        <button type="button" data-dir="b" class="b">K · Retro Pixel</button>
+        <button type="button" data-dir="c" class="c">L · Y2K Chrome</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Ecran</label>
+      <div class="seg" role="group" aria-label="Ecran preview">
+        <button type="button" data-view="list" class="active" data-i18n="tabList">Listă</button>
+        <button type="button" data-view="detail" data-i18n="tabDetail">Fișă</button>
+        <button type="button" data-view="conn" data-i18n="tabConn">Conexiune</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Limba mockup</label>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" id="langRo" class="active">RO</button>
+        <button type="button" id="langEn">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="notes">
+    <h2>Direcțiile (apasă pe card ca să le vezi pe telefon)</h2>
+    <div class="dirlist">
+      <button class="dircard active" type="button" data-dir="a">
+        <b>J · Clay Pop — recomandarea mea</b>
+        Ca plastilina: pasteluri (piersică `#FDBCB4`, mentă, lila), forme umflate, umbre duble interior+exterior, colțuri mari, fără linii dure.
+        <span class="swatches"><i style="background:#f3f0ff"></i><i style="background:#fdbcb4"></i><i style="background:#98ff98"></i><i style="background:#ff8fab"></i></span>
+        Prietenoasă și tactilă — butoanele arată ca de apăsat. Cea mai „moale” față văzută până acum.
+      </button>
+      <button class="dircard" type="button" data-dir="b">
+        <b>K · Retro Pixel</b>
+        Paletă limitată verde Game Boy, colțuri zero, borduri groase, umbre de pixel deplasate, tot textul mono. Ca un joc din ’89.
+        <span class="swatches"><i style="background:#0f380f"></i><i style="background:#306230"></i><i style="background:#8bac0f"></i><i style="background:#d8f79a"></i></span>
+        Nostalgică și jucăușă. Mulți o vor iubi, mulți o vor găsi prea… joc.
+      </button>
+      <button class="dircard" type="button" data-dir="c">
+        <b>L · Y2K Chrome</b>
+        Argintiu cromat `#C0C0C0`, degradeuri metalice roz/cyan, butoane glossy ca niște bule, irizații pastel. Anii 2000 din viitor.
+        <span class="swatches"><i style="background:#dfe3ea"></i><i style="background:#c0c0c0"></i><i style="background:#ff69b4"></i><i style="background:#00d5ff"></i></span>
+        Strălucește la propriu și la figurat. Cea mai „fashion” dintre toate.
+      </button>
+      <button class="dircard" type="button" data-dir="d">
+        <b>A · Noir Electric — din v2 (7771)</b>
+        Negru OLED plat (fără glass, fără degradeuri), albastru electric, tipografie mare, plăci bento.
+        <span class="swatches"><i style="background:#05070a"></i><i style="background:#10141b"></i><i style="background:#3b82f6"></i><i style="background:#f4f7fc"></i></span>
+        Bun pentru un instrument folosit des, la teme joase; cifrele domină ecranul. În aplicație: preset „Noir Electric” în Culori.
+      </button>
+      <button class="dircard" type="button" data-dir="e">
+        <b>C · Terminal Pro — din v2 (7771)</b>
+        Densitate mare, cifre mono aliniate, albastru de date + chihlimbar, colțuri aproape dreapte, etichete tehnice.
+        <span class="swatches"><i style="background:#070b14"></i><i style="background:#0d1420"></i><i style="background:#d97706"></i><i style="background:#2563eb"></i></span>
+        Pentru utilizator avansat; cel mai rapid de scanat cu ochiul. În aplicație: preset „Terminal Pro” în Culori.
+      </button>
+      <button class="dircard" type="button" data-dir="f">
+        <b>F · Mono Industrial — din v3 (7772)</b>
+        Negru/alb aproape monocrom, un singur roșu `#D71921`, fundal cu puncte (dot-matrix), etichete de produs tehnic.
+        <span class="swatches"><i style="background:#0a0a0a"></i><i style="background:#131313"></i><i style="background:#f5f5f5"></i><i style="background:#d71921"></i></span>
+        Minimal industrial, foarte „produs”. În aplicație: preset „Mono Industrial” în Culori.
+      </button>
+    </div>
+    <div class="trybox">
+      <h2>Nou în v5: panoul lateral</h2>
+      <p style="margin:0">Pe telefonul-mockup: <b>glisează spre dreapta</b> (ca și cum ai împinge ecranul) și se deschide panoul din stânga — navigare, liste albă/neagră cu număr, setări live/paznic și alegerea limbii. Se închide cu glisare stânga, tap pe fundalul întunecat, butonul × sau tasta Esc. Merge și butonul de panou din bara de sus, ca descoperibilitate (pe Android real: `ModalNavigationDrawer`).</p>
+    </div>
+  </aside>
+
+  <section class="phone" id="phone" data-dir="a" aria-label="Previzualizare telefon Checker v5">
+    <div class="statusbar"><span>9:41</span><span class="mono">5G · 87%</span></div>
+    <div class="appbar">
+      <button class="iconbtn" type="button" id="panelBtn" aria-label="Deschide panoul lateral" data-i18n-aria="openPanel"><svg aria-hidden="true"><use href="#i-panel"/></svg></button>
+      <div class="logo">✓</div>
+      <div class="ttl">
+        <b>Checker</b>
+        <span class="connline"><span class="dot"></span><span data-i18n="connOk">adb · conectat · 127.0.0.1:5040</span></span>
+      </div>
+      <button class="iconbtn" type="button" aria-label="Rescanează"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      <button class="iconbtn" type="button" data-goto="conn" aria-label="Conexiune"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
+    </div>
+
+    <div class="screen active" id="screen-list">
+      <label class="search">
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" data-i18n-ph="searchPh" placeholder="Caută aplicație sau pachet…" aria-label="Căutare">
+      </label>
+      <p class="swipehint"><svg aria-hidden="true"><use href="#i-arrow-r"/></svg><span data-i18n="swipeHint">Glisează spre dreapta pentru panoul lateral</span></p>
+
+      <div class="card">
+        <div class="cardhead"><b data-i18n="monitor">Monitor sistem</b>
+          <button class="linkbtn" type="button" id="toggleDetails" aria-expanded="false"><span data-i18n="details">Detalii</span> ▾</button>
+        </div>
+        <div class="metrics">
+          <div class="metric"><small>CPU</small><div class="val">23%</div><div class="sub">8 nuclee</div></div>
+          <div class="metric"><small>RAM</small><div class="val">4,1<span style="font-size:13px;color:var(--muted)"> / 8 GB</span></div><div class="sub">Swap 0,2 GB</div></div>
+          <div class="metric"><small data-i18n="temp">Temp.</small><div class="val">41°C</div><div class="sub" data-i18n="tempZone">zona soc</div></div>
+        </div>
+        <div class="expanded" id="monitorExpanded">
+          <svg class="spark" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,36 L30,28 L60,32 L90,16 L120,24 L150,10 L180,20 L210,8 L240,18 L270,13 L300,22" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+          </svg>
+          <div class="kv"><span data-i18n="soc">SoC</span><b>Dimensity 8300 · 3,35 GHz max</b></div>
+          <div class="kv"><span>Load</span><b class="mono">1.23</b></div>
+          <div class="kv"><span data-i18n="battery">Baterie</span><b>62% · <span data-i18n="discharging">se descarcă</span> · 4700/5000 mAh</b></div>
+          <div class="switchrow"><span data-i18n="live">Grafice live (la 2 s)</span>
+            <button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Grafice live"></button></div>
+          <div class="switchrow"><span data-i18n="cpuguard">Paznic CPU în fundal</span>
+            <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Paznic CPU"></button></div>
+        </div>
+      </div>
+
+      <div class="chips" role="group" aria-label="Categorii">
+        <button class="chip active" type="button"><span data-i18n="fAll">Toate</span><span class="cnt">551</span></button>
+        <button class="chip" type="button"><span data-i18n="fRunning">Rulează</span><span class="cnt">38</span></button>
+        <button class="chip" type="button"><span data-i18n="fBackground">Fundal</span><span class="cnt">31</span></button>
+        <button class="chip" type="button"><span data-i18n="fCpu">Consum CPU</span><span class="cnt">4</span></button>
+        <button class="chip" type="button"><span data-i18n="fSafe">Oprire sigură</span><span class="cnt">22</span></button>
+        <button class="chip" type="button">Debloat<span class="cnt">64</span></button>
+      </div>
+      <p class="hint" data-i18n="hintList">Apasă lung pentru selecție multiplă, apoi oprește tot dintr-un tap.</p>
+
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon">W</span>
+        <span class="appmeta"><span class="appname">WhatsApp</span><span class="pkg">com.whatsapp</span>
+          <span class="badges"><span class="bdg run" data-i18n="running">● rulează</span><span class="bdg safe"><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="safeShort">Poți opri în siguranță</span></span></span></span>
+        <span class="nums"><span class="cpu">3%</span><span class="mem">184 MB</span></span>
+      </button>
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon">S</span>
+        <span class="appmeta"><span class="appname">Spotify</span><span class="pkg">com.spotify.music</span>
+          <span class="badges"><span class="bdg fg" data-i18n="foreground">● prim-plan</span><span class="bdg caution"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="cautionShort">Oprește doar temporar</span></span></span></span>
+        <span class="nums"><span class="cpu">7%</span><span class="mem">212 MB</span></span>
+      </button>
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon">G</span>
+        <span class="appmeta"><span class="appname">Gboard</span><span class="pkg">com.google.android.inputmethod.latin</span>
+          <span class="badges"><span class="bdg" data-i18n="systemApp">aplicație de sistem</span><span class="bdg never"><svg aria-hidden="true"><use href="#i-octagon"/></svg><span data-i18n="neverShort">Nu opri</span></span></span></span>
+        <span class="nums"><span class="mem">96 MB</span></span>
+      </button>
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon">C</span>
+        <span class="appmeta"><span class="appname">Chrome</span><span class="pkg">com.android.chrome</span>
+          <span class="badges"><span class="bdg run" data-i18n="background">● fundal</span><span class="bdg safe"><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="safeShort">Poți opri în siguranță</span></span></span></span>
+        <span class="nums"><span class="cpu">1%</span><span class="mem">340 MB</span></span>
+      </button>
+      <p class="foot-note" data-i18n="footList">551 aplicații · sortate după memorie · citire 0,8 s</p>
+    </div>
+
+    <div class="screen" id="screen-detail">
+      <div class="sheethead">
+        <span class="appicon">W</span>
+        <div><h2>WhatsApp</h2><div class="pkg">com.whatsapp</div>
+          <div class="badges"><span class="bdg" data-i18n="userApp">aplicație de utilizator</span><span class="bdg run" data-i18n="runningBg">● rulează în fundal</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="kv"><span>UID</span><b class="mono">10123</b></div>
+        <div class="kv"><span data-i18n="version">Versiune</span><b>2.26.1</b></div>
+        <div class="kv"><span data-i18n="processes">Procese</span><b class="mono">2 · 8123, 8131</b></div>
+        <div class="kv"><span>CPU</span><b>3% · 24 <span data-i18n="threads">fire</span></b></div>
+        <div class="kv"><span data-i18n="memory">Memorie</span><b>184 MB</b></div>
+        <div class="kv"><span data-i18n="source">Sursă</span><b>Play Store</b></div>
+      </div>
+      <div class="verdictcard ok">
+        <b><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="safeLong">Poți opri în siguranță</span></b>
+        <p data-i18n="safeReason">Aplicație de utilizator, fără serviciu în prim-plan. Procesele ei se pot opri fără să afecteze telefonul.</p>
+      </div>
+      <div class="actionlist">
+        <button class="bigbtn" type="button"><svg aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="freeze">Îngheață aplicația</span></button>
+        <button class="bigbtn" type="button"><svg aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="stopProc">Oprește procesele</span></button>
+        <button class="bigbtn" type="button"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="backupApk">Copiază APK-ul în Download/Checker</span></button>
+        <button class="bigbtn" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyPkg">Copiază numele pachetului</span></button>
+      </div>
+      <div class="stickybar">
+        <button class="bigbtn danger" type="button"><svg aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="uninstall">Dezinstalează</span></button>
+      </div>
+    </div>
+
+    <div class="screen" id="screen-conn">
+      <div class="banner">
+        <svg aria-hidden="true"><use href="#i-alert"/></svg>
+        <span style="flex:1" data-i18n="connBanner">Fără shell, lista se vede, dar aplicațiile nu pot fi înghețate sau oprite.</span>
+        <button type="button" data-i18n="configure">Configurează</button>
+      </div>
+      <div class="method">
+        <span class="tag" data-i18n="recommended">Recomandat</span>
+        <h3>ADB local</h3>
+        <p data-i18n="adbDesc">Serverul adb de pe telefon (Termux), pe 127.0.0.1:5040. Fără permisiuni, gata imediat când serverul pornește.</p>
+        <button class="connectbtn" type="button" data-i18n="connectAdb">Conectează prin ADB</button>
+      </div>
+      <div class="method">
+        <span class="tag alt" data-i18n="fallback">Alternativă</span>
+        <h3>Shizuku</h3>
+        <p data-i18n="shizukuDesc">Pentru telefoane fără server adb. Pornește serviciul în aplicația Shizuku și acordă permisiunea o singură dată.</p>
+        <button class="connectbtn ghost" type="button" data-i18n="connectShizuku">Conectează prin Shizuku</button>
+      </div>
+      <div class="method">
+        <h3 data-i18n="localTitle">Fără privilegii (doar citire)</h3>
+        <p data-i18n="localDesc">Mod degradat: vezi lista de aplicații, dar fără stare „rulează” și fără acțiuni.</p>
+      </div>
+    </div>
+
+    <div class="scrim" id="drawerScrim" aria-hidden="true"></div>
+    <aside class="drawer" id="drawer" aria-label="Panou lateral Checker">
+      <div class="drawerhead">
+        <div class="logo">✓</div>
+        <div><b>Checker</b><small>v1.0.37 · debug</small></div>
+        <button class="iconbtn" type="button" id="drawerClose" aria-label="Închide panoul"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <h4 data-i18n="drawerNav">Navigare</h4>
+      <button class="ditem" type="button" data-goto="list"><svg aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="navApps">Aplicații</span></button>
+      <button class="ditem" type="button" data-goto="detail"><svg aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="navDetail">Fișă</span></button>
+      <button class="ditem" type="button" data-goto="conn"><svg aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="navConn">Conexiune</span><span class="cnt">adb</span></button>
+      <button class="ditem" type="button"><svg aria-hidden="true"><use href="#i-box"/></svg><span data-i18n="navBackups">Backup-uri APK</span><span class="cnt">3</span></button>
+      <h4 data-i18n="drawerLists">Liste</h4>
+      <button class="ditem" type="button"><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="whitelistNav">Lista albă</span><span class="cnt">6</span></button>
+      <button class="ditem" type="button"><svg aria-hidden="true"><use href="#i-octagon"/></svg><span data-i18n="blacklistNav">Lista neagră</span><span class="cnt">2</span></button>
+      <h4 data-i18n="drawerSettings">Setări</h4>
+      <div class="ditem" style="cursor:default"><svg aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="live">Grafice live (la 2 s)</span><button class="switch on" type="button" role="switch" aria-checked="true" aria-label="Grafice live"></button></div>
+      <div class="ditem" style="cursor:default"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="cpuguard">Paznic CPU în fundal</span><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Paznic CPU"></button></div>
+      <h4 data-i18n="drawerLang">Limbă</h4>
+      <button class="ditem" type="button" data-lang="ro"><svg aria-hidden="true"><use href="#i-globe"/></svg><span>Română</span><span class="cnt" data-langmark="ro">RO</span></button>
+      <button class="ditem" type="button" data-lang="en"><svg aria-hidden="true"><use href="#i-globe"/></svg><span>English</span><span class="cnt" data-langmark="en">EN</span></button>
+      <p class="foot">Checker · ro.davinci.checker.debug<br><span data-i18n="drawerFoot">Glisează stânga sau atinge fundalul ca să închizi</span></p>
+    </aside>
+
+    <nav class="tabbar" aria-label="Navigare principală">
+      <button type="button" data-view="list" class="active"><svg aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="navApps">Aplicații</span></button>
+      <button type="button" data-view="detail"><svg aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="navDetail">Fișă</span></button>
+      <button type="button" data-view="conn"><svg aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="navConn">Conexiune</span></button>
+    </nav>
+  </section>
+
+  <aside class="notes">
+    <h2>Părerea mea, direct</h2>
+    <p><b>Alege J</b> dacă vrei o față prietenoasă, care se simte bine în mână: pastel moale, forme umflate, apăsare plăcută. E cel mai diferit „ton” de până acum.</p>
+    <p><b>Alege K</b> dacă vrei caracter retro: consolă din ’89, verde pe verde, pixeli și sunet sintetic în minte. Simpatică, dar nu pentru toată lumea.</p>
+    <p><b>Alege L</b> dacă vrei strălucire: crom argintiu, roz/cyan irizat, butoane ca niște bule glossy. Cea mai spectaculoasă, cea mai puțin „utilitară”.</p>
+    <h2>Comun, indiferent de alegere</h2>
+    <p>Iconițe SVG (nu emoji), ținte de minimum 48dp cu spațiu între ele, zone sigure respectate pentru barele fixate, siguranță niciodată doar prin culoare, stări accesibile (`contentDescription`, selecție/comutator anunțat) — pentru Android se implementează cu `Modifier.semantics` + `contentDescription` și parametri stabili în Compose, ca să nu strice recompoziția listei.</p>
+    <div class="trybox">
+      <h2>Decizia ta</h2>
+      <p style="margin:0">Spune-mi <b>„J”</b>, <b>„K”</b> sau <b>„L”</b> (cu sau fără panoul lateral) — sau ce ai amesteca. Abia după alegerea asta rescriu planul 006 și aplic în Android. Până atunci, codul rămâne neatins pentru UI.</p>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var I18N={
+    ro:{tabList:"Listă",tabDetail:"Fișă",tabConn:"Conexiune",connOk:"adb · conectat · 127.0.0.1:5040",
+      searchPh:"Caută aplicație sau pachet…",monitor:"Monitor sistem",details:"Detalii",temp:"Temp.",tempZone:"zona soc",
+      soc:"SoC",battery:"Baterie",discharging:"se descarcă",live:"Grafice live (la 2 s)",cpuguard:"Paznic CPU în fundal",
+      fAll:"Toate",fRunning:"Rulează",fBackground:"Fundal",fCpu:"Consum CPU",fSafe:"Oprire sigură",
+      hintList:"Apasă lung pentru selecție multiplă, apoi oprește tot dintr-un tap.",
+      running:"● rulează",foreground:"● prim-plan",background:"● fundal",
+      safeShort:"Poți opri în siguranță",cautionShort:"Oprește doar temporar",neverShort:"Nu opri",
+      systemApp:"aplicație de sistem",userApp:"aplicație de utilizator",runningBg:"● rulează în fundal",
+      footList:"551 aplicații · sortate după memorie · citire 0,8 s",
+      version:"Versiune",processes:"Procese",threads:"fire",memory:"Memorie",source:"Sursă",
+      safeLong:"Poți opri în siguranță",
+      safeReason:"Aplicație de utilizator, fără serviciu în prim-plan. Procesele ei se pot opri fără să afecteze telefonul.",
+      freeze:"Îngheață aplicația",stopProc:"Oprește procesele",backupApk:"Copiază APK-ul în Download/Checker",
+      copyPkg:"Copiază numele pachetului",uninstall:"Dezinstalează",
+      connBanner:"Fără shell, lista se vede, dar aplicațiile nu pot fi înghețate sau oprite.",configure:"Configurează",
+      recommended:"Recomandat",fallback:"Alternativă",
+      adbDesc:"Serverul adb de pe telefon (Termux), pe 127.0.0.1:5040. Fără permisiuni, gata imediat când serverul pornește.",
+      connectAdb:"Conectează prin ADB",
+      shizukuDesc:"Pentru telefoane fără server adb. Pornește serviciul în aplicația Shizuku și acordă permisiunea o singură dată.",
+      connectShizuku:"Conectează prin Shizuku",localTitle:"Fără privilegii (doar citire)",
+      localDesc:"Mod degradat: vezi lista de aplicații, dar fără stare „rulează” și fără acțiuni.",
+      navApps:"Aplicații",navDetail:"Fișă",navConn:"Conexiune",
+      swipeHint:"Glisează spre dreapta pentru panoul lateral",drawerNav:"Navigare",navBackups:"Backup-uri APK",
+      drawerLists:"Liste",whitelistNav:"Lista albă",blacklistNav:"Lista neagră",drawerSettings:"Setări",
+      drawerLang:"Limbă",drawerFoot:"Glisează stânga sau atinge fundalul ca să închizi"},
+    en:{tabList:"Apps",tabDetail:"Details",tabConn:"Connection",connOk:"adb · connected · 127.0.0.1:5040",
+      searchPh:"Search app or package…",monitor:"System monitor",details:"Details",temp:"Temp.",tempZone:"soc zone",
+      soc:"SoC",battery:"Battery",discharging:"discharging",live:"Live charts (every 2 s)",cpuguard:"Background CPU guard",
+      fAll:"All",fRunning:"Running",fBackground:"Background",fCpu:"CPU usage",fSafe:"Safe to stop",
+      hintList:"Long-press to multi-select, then stop everything with one tap.",
+      running:"● running",foreground:"● foreground",background:"● background",
+      safeShort:"Safe to stop",cautionShort:"Stop temporarily only",neverShort:"Do not stop",
+      systemApp:"system app",userApp:"user app",runningBg:"● running in background",
+      footList:"551 apps · sorted by memory · read in 0.8 s",
+      version:"Version",processes:"Processes",threads:"threads",memory:"Memory",source:"Source",
+      safeLong:"Safe to stop",
+      safeReason:"User app with no foreground service. Its processes can be stopped without affecting the phone.",
+      freeze:"Freeze app",stopProc:"Stop processes",backupApk:"Copy APK to Download/Checker",
+      copyPkg:"Copy package name",uninstall:"Uninstall",
+      connBanner:"Without a shell backend, the list is visible but apps cannot be frozen or stopped.",configure:"Set up",
+      recommended:"Recommended",fallback:"Fallback",
+      adbDesc:"The adb server on this phone (Termux), at 127.0.0.1:5040. No permissions needed, ready as soon as the server runs.",
+      connectAdb:"Connect via ADB",
+      shizukuDesc:"For phones without an adb server. Start the service in the Shizuku app and grant permission once.",
+      connectShizuku:"Connect via Shizuku",localTitle:"No privileges (read-only)",
+      localDesc:"Degraded mode: you can browse the app list, but without “running” state and actions.",
+      navApps:"Apps",navDetail:"Details",navConn:"Connection",
+      swipeHint:"Swipe right for the side panel",drawerNav:"Navigation",navBackups:"APK backups",
+      drawerLists:"Lists",whitelistNav:"White list",blacklistNav:"Black list",drawerSettings:"Settings",
+      drawerLang:"Language",drawerFoot:"Swipe left or tap the backdrop to close"}
+  };
+  var phone=document.getElementById("phone");
+  function setDir(d){
+    phone.setAttribute("data-dir",d);
+    document.querySelectorAll("[data-dir]").forEach(function(b){
+      if(b.classList.contains("dircard")||b.closest(".seg")) b.classList.toggle("active",b.getAttribute("data-dir")===d);
+    });
+  }
+  document.querySelectorAll("[data-dir]").forEach(function(b){
+    b.addEventListener("click",function(){setDir(b.getAttribute("data-dir"));});
+  });
+  function showView(v){
+    ["list","detail","conn"].forEach(function(x){
+      document.getElementById("screen-"+x).classList.toggle("active",x===v);
+    });
+    document.querySelectorAll("[data-view]").forEach(function(b){
+      b.classList.toggle("active",b.getAttribute("data-view")===v);
+    });
+  }
+  document.querySelectorAll("[data-view]").forEach(function(b){
+    b.addEventListener("click",function(){showView(b.getAttribute("data-view"));});
+  });
+  document.querySelectorAll("[data-goto]").forEach(function(el){
+    el.addEventListener("click",function(){showView(el.getAttribute("data-goto"));});
+  });
+  function setLang(lang){
+    var dict=I18N[lang]||I18N.ro;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k=el.getAttribute("data-i18n"); if(dict[k]) el.textContent=dict[k];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+      var k=el.getAttribute("data-i18n-ph"); if(dict[k]) el.setAttribute("placeholder",dict[k]);
+    });
+    document.documentElement.lang=lang;
+    document.getElementById("langRo").classList.toggle("active",lang==="ro");
+    document.getElementById("langEn").classList.toggle("active",lang==="en");
+  }
+  document.getElementById("langRo").addEventListener("click",function(){setLang("ro");});
+  document.getElementById("langEn").addEventListener("click",function(){setLang("en");});
+  var exp=document.getElementById("monitorExpanded"), tg=document.getElementById("toggleDetails");
+  tg.addEventListener("click",function(){
+    var open=exp.classList.toggle("open"); tg.setAttribute("aria-expanded",open?"true":"false");
+  });
+  document.querySelectorAll(".switch").forEach(function(s){
+    s.addEventListener("click",function(){
+      var on=s.classList.toggle("on"); s.setAttribute("aria-checked",on?"true":"false");
+    });
+  });
+  document.querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click",function(){
+      document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("active");});
+      c.classList.add("active");
+    });
+  });
+
+  /* panou lateral: buton, scrim, Esc + swipe dreapta deschide / swipe stanga inchide */
+  function setDrawer(open){ phone.classList.toggle("drawer-open", open); }
+  function drawerIsOpen(){ return phone.classList.contains("drawer-open"); }
+  document.getElementById("panelBtn").addEventListener("click", function(){ setDrawer(true); });
+  document.getElementById("drawerClose").addEventListener("click", function(){ setDrawer(false); });
+  document.getElementById("drawerScrim").addEventListener("click", function(){ setDrawer(false); });
+  document.querySelectorAll("#drawer [data-goto]").forEach(function(el){
+    el.addEventListener("click", function(){ setDrawer(false); });
+  });
+  document.querySelectorAll("#drawer [data-lang]").forEach(function(el){
+    el.addEventListener("click", function(){ setLang(el.getAttribute("data-lang")); });
+  });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") setDrawer(false); });
+  var swipeStart = null;
+  phone.addEventListener("pointerdown", function(e){
+    if (e.target.closest && e.target.closest("input")) return;
+    swipeStart = { x: e.clientX, y: e.clientY };
+  });
+  phone.addEventListener("pointerup", function(e){
+    if (!swipeStart) return;
+    var dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dy) > 60) return;
+    if (dx > 70 && !drawerIsOpen()) setDrawer(true);
+    else if (dx < -70 && drawerIsOpen()) setDrawer(false);
+  });
+})();
+</script>
+</body>
+</html>

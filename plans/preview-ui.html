@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checker — preview UI nou (mockup)</title>
+<style>
+  :root{
+    --bg:#070b16; --panel:#0e1626; --panel2:#131f36; --line:#223254;
+    --text:#eef3ff; --muted:#9db0d4; --faint:#6f84ad;
+    --green:#4ade80; --amber:#fbbf24; --red:#fb7185; --blue:#60a5fa; --violet:#a78bfa;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1000px 600px at 20% -10%, #16264a 0%, var(--bg) 55%);
+    color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--blue)}
+  .topbar{
+    max-width:1180px; margin:0 auto; padding:22px 18px 6px;
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  }
+  .topbar h1{font-size:22px; margin:0; letter-spacing:.2px}
+  .topbar p{margin:4px 0 0; color:var(--muted); font-size:14px}
+  .badge-mock{
+    display:inline-block; margin-left:8px; vertical-align:middle; font-size:11px; font-weight:700;
+    padding:4px 9px; border-radius:999px; color:#0b1020; background:var(--amber);
+  }
+  .viewtabs{display:flex; gap:8px; flex-wrap:wrap}
+  .viewtabs button,.lang button{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--muted);
+    padding:11px 16px; border-radius:999px; font-size:15px; font-weight:600; cursor:pointer; min-height:44px;
+  }
+  .viewtabs button.active,.lang button.active{background:var(--green); color:#07130b; border-color:transparent}
+  .lang{display:flex; gap:6px; align-items:center}
+  .lang span{color:var(--faint); font-size:13px; margin-right:2px}
+
+  .layout{
+    max-width:1180px; margin:0 auto; padding:14px 18px 40px;
+    display:grid; grid-template-columns:300px minmax(340px,420px) 300px; gap:20px; align-items:start;
+  }
+  @media (max-width:1020px){ .layout{grid-template-columns:1fr; justify-items:center} .notes{max-width:560px} }
+  .notes{color:var(--muted); font-size:14.5px; line-height:1.55}
+  .notes h2{color:var(--text); font-size:16px; margin:18px 0 8px}
+  .notes h2:first-child{margin-top:2px}
+  .notes ol{margin:0; padding-left:20px}
+  .notes li{margin:0 0 9px}
+  .notes li b{color:var(--text)}
+  .notes .key{
+    display:inline-block; min-width:22px; text-align:center; font-weight:800; color:#07130b;
+    background:var(--green); border-radius:7px; padding:1px 6px; margin-right:5px; font-size:13px;
+  }
+  .trybox{
+    margin-top:18px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+  }
+  .trybox h2{margin-top:0}
+
+  /* ---------- telefonul ---------- */
+  .phone{
+    width:min(400px,100%); background:#0b1020; border:1px solid #2b3d66; border-radius:38px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 0 0 6px #05070d;
+    overflow:hidden; display:flex; flex-direction:column; height:800px; max-height:calc(100vh - 40px);
+  }
+  .statusbar{
+    display:flex; justify-content:space-between; align-items:center; padding:10px 22px 4px;
+    font-size:13px; font-weight:600; color:var(--muted);
+  }
+  .appbar{display:flex; align-items:center; gap:10px; padding:8px 16px 10px}
+  .logo{
+    width:42px; height:42px; border-radius:13px; flex:0 0 auto; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--green),#22c55e); color:#fff; font-weight:900; font-size:21px;
+  }
+  .appbar .ttl{min-width:0; flex:1}
+  .appbar .ttl b{font-size:19px; display:block; line-height:1.15}
+  .connline{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--green); margin-right:5px; vertical-align:1px}
+  .iconbtn{
+    appearance:none; border:1px solid transparent; background:transparent; color:var(--text);
+    width:44px; height:44px; border-radius:14px; font-size:19px; cursor:pointer; flex:0 0 auto;
+  }
+  .iconbtn:hover{background:var(--panel2)}
+  .iconbtn:focus-visible,.viewtabs button:focus-visible,.lang button:focus-visible,
+  .chip:focus-visible,.row:focus-visible,.bigbtn:focus-visible,.switch:focus-visible{
+    outline:3px solid var(--blue); outline-offset:2px;
+  }
+  .screen{display:none; flex:1; overflow-y:auto; padding:2px 16px 16px; min-height:0}
+  .screen.active{display:block}
+
+  .search{
+    display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:18px; padding:0 16px; min-height:54px; margin:6px 0 12px;
+  }
+  .search span{color:var(--faint); font-size:18px}
+  .search input{
+    flex:1; background:transparent; border:0; color:var(--text); font-size:16px; outline:none; min-width:0;
+  }
+  .search input::placeholder{color:var(--faint)}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px}
+  .cardhead{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .cardhead b{font-size:16px}
+  .linkbtn{
+    appearance:none; border:0; background:transparent; color:var(--green); font-size:14.5px; font-weight:700;
+    cursor:pointer; padding:10px 6px; min-height:44px;
+  }
+  .metrics{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:10px}
+  .metric{background:var(--panel2); border-radius:15px; padding:10px 12px; min-height:72px}
+  .metric small{display:block; color:var(--faint); font-size:11.5px; font-weight:700; letter-spacing:.4px}
+  .metric .val{font-size:20px; font-weight:800; margin-top:2px}
+  .metric .sub{font-size:12px; color:var(--muted)}
+  .expanded{display:none; margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
+  .expanded.open{display:block}
+  .spark{width:100%; height:52px; display:block; margin-top:4px}
+  .kv{display:flex; justify-content:space-between; gap:14px; padding:7px 0; font-size:14.5px; border-bottom:1px dashed #1c2a49}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)} .kv b{text-align:right}
+  .switchrow{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; font-size:15px}
+  .switch{
+    width:56px; height:34px; border-radius:999px; border:1px solid var(--line); background:#26365c; cursor:pointer;
+    position:relative; flex:0 0 auto;
+  }
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:#cbd8f2; transition:.18s}
+  .switch.on{background:var(--green)} .switch.on::after{left:25px; background:#07130b}
+
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    appearance:none; white-space:nowrap; border:1px solid var(--line); background:var(--panel); color:var(--muted);
+    border-radius:999px; padding:0 16px; min-height:44px; font-size:15px; font-weight:600; cursor:pointer;
+  }
+  .chip.active{background:var(--green); color:#07130b; border-color:transparent}
+  .chip .cnt{font-size:12px; opacity:.75; margin-left:5px}
+  .hint{font-size:13px; color:var(--faint); margin:0 2px 10px; line-height:1.45}
+
+  .approw{
+    display:flex; gap:12px; align-items:center; width:100%; text-align:left; appearance:none; cursor:pointer;
+    background:var(--panel); border:1px solid var(--line); border-radius:18px; color:var(--text);
+    padding:12px 14px; min-height:76px; margin-bottom:9px; font:inherit;
+  }
+  .approw:hover{background:var(--panel2)}
+  .appicon{
+    width:50px; height:50px; border-radius:15px; flex:0 0 auto; display:grid; place-items:center;
+    font-size:21px; font-weight:900; color:#fff;
+  }
+  .appmeta{flex:1; min-width:0}
+  .appname{font-size:16.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .pkg{font-size:12.5px; color:var(--faint); font-family:ui-monospace,Menlo,monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .badges{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px}
+  .bdg{font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--muted)}
+  .bdg.safe{color:#052e12; background:var(--green); border-color:transparent}
+  .bdg.caution{color:#2b1d02; background:var(--amber); border-color:transparent}
+  .bdg.never{color:#fff; background:#e11d48; border-color:transparent}
+  .bdg.run{color:var(--green)} .bdg.fg{color:var(--amber)}
+  .approw .nums{text-align:right; flex:0 0 auto}
+  .approw .nums .cpu{font-size:17px; font-weight:800; color:var(--amber)}
+  .approw .nums .mem{font-size:13px; color:var(--muted)}
+
+  .banner{
+    display:flex; gap:12px; align-items:center; background:#2a2113; border:1px solid #6b5316; color:#fde9b8;
+    border-radius:18px; padding:12px 14px; margin-bottom:12px; font-size:14.5px; line-height:1.4;
+  }
+  .banner button{
+    appearance:none; border:0; background:var(--amber); color:#241a02; font-weight:800; border-radius:12px;
+    padding:0 14px; min-height:44px; cursor:pointer; font-size:14.5px; flex:0 0 auto;
+  }
+
+  /* ecran detalii */
+  .sheethead{display:flex; gap:14px; align-items:center; margin:8px 0 12px}
+  .sheethead .appicon{width:60px; height:60px; font-size:25px; border-radius:18px}
+  .sheethead h2{margin:0; font-size:21px}
+  .actionlist{display:grid; gap:9px; margin-top:14px}
+  .bigbtn{
+    appearance:none; width:100%; min-height:56px; border-radius:16px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--text); font-size:16px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; gap:12px; padding:0 18px; text-align:left;
+  }
+  .bigbtn .ic{font-size:20px; width:26px; text-align:center}
+  .bigbtn.primary{background:var(--green); color:#07130b; border-color:transparent}
+  .bigbtn.danger{background:transparent; color:var(--red); justify-content:center}
+  .bigbtn[disabled]{opacity:.45; cursor:default}
+  .stickybar{
+    position:sticky; bottom:0; margin:16px -16px -16px; padding:12px 16px calc(12px + 6px);
+    background:linear-gradient(transparent,#0b1020 30%); display:grid; gap:9px;
+  }
+
+  /* ecran conexiune */
+  .method{border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); padding:16px; margin-bottom:12px}
+  .method h3{margin:0 0 6px; font-size:17px}
+  .method p{margin:0 0 12px; color:var(--muted); font-size:14.5px; line-height:1.5}
+  .tag{float:right; font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; background:var(--green); color:#07130b}
+  .tag.alt{background:var(--panel2); color:var(--muted); border:1px solid var(--line)}
+  .connectbtn{
+    appearance:none; width:100%; min-height:54px; border:0; border-radius:15px; cursor:pointer;
+    background:var(--green); color:#07130b; font-size:16px; font-weight:800;
+  }
+  .connectbtn.ghost{background:var(--panel2); color:var(--text); border:1px solid var(--line)}
+  .foot-note{color:var(--faint); font-size:12.5px; text-align:center; padding:10px 20px 4px; line-height:1.5}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>Checker — preview UI nou<span class="badge-mock">MOCKUP · nu e aplicația</span></h1>
+    <p>Așa ar arăta interfața „mai ușor de folosit”. Nimic din Android nu e schimbat încă — tu aprobi întâi.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <nav class="viewtabs" aria-label="Ecran preview">
+      <button type="button" data-view="list" class="active" data-i18n="tabList">Listă aplicații</button>
+      <button type="button" data-view="detail" data-i18n="tabDetail">Fișa aplicației</button>
+      <button type="button" data-view="conn" data-i18n="tabConn">Conexiune</button>
+    </nav>
+    <div class="lang" role="group" aria-label="Language / Limbă">
+      <span>🌐</span>
+      <button type="button" id="langRo" class="active">RO</button>
+      <button type="button" id="langEn">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- explicații stânga -->
+  <aside class="notes">
+    <h2>Ce se schimbă și de ce</h2>
+    <ol>
+      <li><span class="key">1</span><b>Ținte tactile mari:</b> rânduri de aplicații de ~76px și butoane de min. 44–56px. Azi multe comenzi stau pe chipsuri mici, greu de atins cu degetul mare.</li>
+      <li><span class="key">2</span><b>Siguranța se citește în cuvinte, nu doar în culoare:</b> „✓ Poți opri în siguranță”, „⚠ Oprește doar temporar”, „⛔ Nu opri”. Util pentru daltoniști și în soare puternic.</li>
+      <li><span class="key">3</span><b>Monitor compact, dar lizibil:</b> CPU / RAM / temperatură rămân vizibile sus; detaliile și bateria se deschid cu un singur tap pe „Detalii”.</li>
+      <li><span class="key">4</span><b>Categorii pe un singur rând</b> derulabil orizontal, cu număr de aplicații pe fiecare. Filtrul activ e evident (verde).</li>
+      <li><span class="key">5</span><b>Conexiunea se vede, nu se ghicește:</b> când shell-ul nu e conectat, apare banner explicit cu buton „Configurează” — azi trebuie să găsești iconița ⚙.</li>
+      <li><span class="key">6</span><b>Acțiunile din fișa aplicației, fixate jos</b> pe ecran: „Îngheață / Oprește / Dezinstalează” nu mai trebuie căutate derulând după cele 14 rânduri de informații.</li>
+      <li><span class="key">7</span><b>Română + Engleză:</b> comutatorul RO/EN de mai sus schimbă tot textul din mockup — dovada că tot UI-ul poate fi extras în `strings.xml` (`values/` RO + `values-en/` EN), fără texte împrăștiate în cod.</li>
+    </ol>
+    <div class="trybox">
+      <h2>Ce poți încerca în preview</h2>
+      <p style="margin:0">Apasă pe filele <b>Listă / Fișă / Conexiune</b>, comută <b>RO ↔ EN</b>, deschide „Detalii” pe cardul de monitor și pornește/oprește comutatoarele. Rândurile de aplicații sunt butoane reale (44px+).</p>
+    </div>
+  </aside>
+
+  <!-- telefonul -->
+  <section class="phone" aria-label="Previzualizare telefon Checker">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋 87%</span></div>
+    <div class="appbar">
+      <div class="logo">✓</div>
+      <div class="ttl">
+        <b>Checker</b>
+        <span class="connline"><span class="dot"></span><span data-i18n="connOk">adb · conectat · 127.0.0.1:5040</span></span>
+      </div>
+      <button class="iconbtn" type="button" aria-label="Rescanează" title="Rescanează">↻</button>
+      <button class="iconbtn" type="button" aria-label="Backup-uri APK" title="Backup-uri">🗂️</button>
+      <button class="iconbtn" type="button" data-goto="conn" aria-label="Conexiune" title="Conexiune">⚙️</button>
+    </div>
+
+    <!-- ============ ECRAN LISTĂ ============ -->
+    <div class="screen active" id="screen-list">
+      <label class="search"><span>🔍</span>
+        <input type="search" data-i18n-ph="searchPh" placeholder="Caută aplicație sau pachet…" aria-label="Căutare">
+      </label>
+
+      <div class="card">
+        <div class="cardhead"><b data-i18n="monitor">Monitor sistem</b>
+          <button class="linkbtn" type="button" id="toggleDetails" aria-expanded="false"><span data-i18n="details">Detalii</span> ▾</button>
+        </div>
+        <div class="metrics">
+          <div class="metric"><small>CPU</small><div class="val">23%</div><div class="sub">8 nuclee</div></div>
+          <div class="metric"><small>RAM</small><div class="val">4,1<span style="font-size:13px;color:var(--muted)"> / 8 GB</span></div><div class="sub">Swap 0,2 GB</div></div>
+          <div class="metric"><small data-i18n="temp">Temp.</small><div class="val">41°C</div><div class="sub" data-i18n="tempZone">zona soc</div></div>
+        </div>
+        <div class="expanded" id="monitorExpanded">
+          <svg class="spark" viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,38 L30,30 L60,34 L90,18 L120,26 L150,12 L180,22 L210,9 L240,20 L270,15 L300,24"
+              fill="none" stroke="#4ade80" stroke-width="2.5"/>
+            <path d="M0,44 L30,40 L60,42 L90,36 L120,39 L150,33 L180,38 L210,31 L240,37 L270,34 L300,38"
+              fill="none" stroke="#60a5fa" stroke-width="2"/>
+          </svg>
+          <div class="kv"><span data-i18n="soc">SoC</span><b>Dimensity 8300 · 3,35 GHz max</b></div>
+          <div class="kv"><span>Load</span><b>1,23</b></div>
+          <div class="kv"><span data-i18n="battery">Baterie</span><b>62% · <span data-i18n="discharging">se descarcă</span> · 4.700 / 5.000 mAh</b></div>
+          <div class="switchrow"><span data-i18n="live">Grafice live (la 2 s)</span>
+            <button class="switch on" type="button" role="switch" aria-checked="true" data-i18n-aria="live" aria-label="Grafice live"></button></div>
+          <div class="switchrow"><span data-i18n="cpuguard">Paznic CPU în fundal</span>
+            <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="cpuguard" aria-label="Paznic CPU în fundal"></button></div>
+        </div>
+      </div>
+
+      <div class="chips" role="tablist" aria-label="Categorii">
+        <button class="chip active" type="button" data-i18n="fAll">Toate<span class="cnt">551</span></button>
+        <button class="chip" type="button"><span data-i18n="fRunning">Rulează</span><span class="cnt">38</span></button>
+        <button class="chip" type="button"><span data-i18n="fBackground">Fundal</span><span class="cnt">31</span></button>
+        <button class="chip" type="button"><span data-i18n="fCpu">Consum CPU</span><span class="cnt">4</span></button>
+        <button class="chip" type="button"><span data-i18n="fSafe">Oprire sigură</span><span class="cnt">22</span></button>
+        <button class="chip" type="button">Debloat<span class="cnt">64</span></button>
+        <button class="chip" type="button"><span data-i18n="fUser">Utilizator</span><span class="cnt">112</span></button>
+        <button class="chip" type="button"><span data-i18n="fSystem">Sistem</span><span class="cnt">439</span></button>
+      </div>
+      <p class="hint" data-i18n="hintList">Apasă lung pe un rând ca să selectezi mai multe, apoi oprește-le pe toate dintr-un singur tap.</p>
+
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon" style="background:#22c55e">W</span>
+        <span class="appmeta">
+          <span class="appname">WhatsApp</span>
+          <span class="pkg">com.whatsapp</span>
+          <span class="badges"><span class="bdg run" data-i18n="running">● rulează</span><span class="bdg safe">✓ <span data-i18n="safeShort">Poți opri în siguranță</span></span></span>
+        </span>
+        <span class="nums"><span class="cpu">3%</span><br><span class="mem">184 MB</span></span>
+      </button>
+
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon" style="background:#1db954">S</span>
+        <span class="appmeta">
+          <span class="appname">Spotify</span>
+          <span class="pkg">com.spotify.music</span>
+          <span class="badges"><span class="bdg fg" data-i18n="foreground">● prim-plan</span><span class="bdg caution">⚠ <span data-i18n="cautionShort">Oprește doar temporar</span></span></span>
+        </span>
+        <span class="nums"><span class="cpu">7%</span><br><span class="mem">212 MB</span></span>
+      </button>
+
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon" style="background:#7c6cf0">G</span>
+        <span class="appmeta">
+          <span class="appname">Gboard</span>
+          <span class="pkg">com.google.android.inputmethod.latin</span>
+          <span class="badges"><span class="bdg" data-i18n="systemApp">aplicație de sistem</span><span class="bdg never">⛔ <span data-i18n="neverShort">Nu opri</span></span></span>
+        </span>
+        <span class="nums"><span class="mem">96 MB</span></span>
+      </button>
+
+      <button class="approw" type="button" data-goto="detail">
+        <span class="appicon" style="background:#3b82f6">C</span>
+        <span class="appmeta">
+          <span class="appname">Chrome</span>
+          <span class="pkg">com.android.chrome</span>
+          <span class="badges"><span class="bdg run" data-i18n="background">● fundal</span><span class="bdg safe">✓ <span data-i18n="safeShort">Poți opri în siguranță</span></span></span>
+        </span>
+        <span class="nums"><span class="cpu">1%</span><br><span class="mem">340 MB</span></span>
+      </button>
+
+      <p class="foot-note" data-i18n="footList">551 aplicații · sortate după memorie · citire 0,8 s</p>
+    </div>
+
+    <!-- ============ ECRAN DETALII ============ -->
+    <div class="screen" id="screen-detail">
+      <div class="sheethead">
+        <span class="appicon" style="background:#22c55e">W</span>
+        <div>
+          <h2>WhatsApp</h2>
+          <div class="pkg">com.whatsapp</div>
+          <div class="badges">
+            <span class="bdg" data-i18n="userApp">aplicație de utilizator</span>
+            <span class="bdg run" data-i18n="runningBg">● rulează în fundal</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kv"><span>UID</span><b>10123</b></div>
+        <div class="kv"><span data-i18n="version">Versiune</span><b>2.26.1</b></div>
+        <div class="kv"><span data-i18n="processes">Procese</span><b>2 · PID 8123, 8131</b></div>
+        <div class="kv"><span>CPU</span><b>3% · 24 <span data-i18n="threads">fire</span></b></div>
+        <div class="kv"><span data-i18n="memory">Memorie</span><b>184 MB</b></div>
+        <div class="kv"><span data-i18n="source">Sursă</span><b>Play Store</b></div>
+        <div class="kv"><span data-i18n="permissions">Permisiuni</span><b>42 · 9 <span data-i18n="dangerous">periculoase</span></b></div>
+      </div>
+
+      <div class="card" style="border-color:#14532d;background:#0d1f16">
+        <b style="color:var(--green)">✓ <span data-i18n="safeLong">Poți opri în siguranță</span></b>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.5" data-i18n="safeReason">
+          Aplicație de utilizator, fără serviciu în prim-plan. Procesele ei se pot opri fără să afecteze telefonul.
+        </p>
+      </div>
+
+      <div class="actionlist">
+        <button class="bigbtn" type="button"><span class="ic">🧊</span><span data-i18n="freeze">Îngheață aplicația</span></button>
+        <button class="bigbtn" type="button"><span class="ic">⏹</span><span data-i18n="stopProc">Oprește procesele</span></button>
+        <button class="bigbtn" type="button"><span class="ic">⬇</span><span data-i18n="backupApk">Copiază APK-ul în Download/Checker</span></button>
+        <button class="bigbtn" type="button"><span class="ic">🔗</span><span data-i18n="copyPkg">Copiază numele pachetului</span></button>
+      </div>
+
+      <div class="stickybar">
+        <button class="bigbtn danger" type="button"><span data-i18n="uninstall">🗑 Dezinstalează</span></button>
+      </div>
+    </div>
+
+    <!-- ============ ECRAN CONEXIUNE ============ -->
+    <div class="screen" id="screen-conn">
+      <div class="banner" id="connBanner">
+        <span style="font-size:20px">⚠️</span>
+        <span data-i18n="connBanner">Fără shell, lista se vede, dar aplicațiile nu pot fi înghețate sau oprite.</span>
+        <button type="button" data-i18n="configure">Configurează</button>
+      </div>
+
+      <div class="method">
+        <span class="tag" data-i18n="recommended">Recomandat</span>
+        <h3>ADB local</h3>
+        <p data-i18n="adbDesc">Serverul adb de pe telefon (Termux), pe 127.0.0.1:5040. Fără permisiuni, gata imediat când serverul pornește.</p>
+        <button class="connectbtn" type="button" data-i18n="connectAdb">Conectează prin ADB</button>
+      </div>
+
+      <div class="method">
+        <span class="tag alt" data-i18n="fallback">Alternativă</span>
+        <h3>Shizuku</h3>
+        <p data-i18n="shizukuDesc">Pentru telefoane fără server adb. Pornește serviciul în aplicația Shizuku și acordă permisiunea o singură dată.</p>
+        <button class="connectbtn ghost" type="button" data-i18n="connectShizuku">Conectează prin Shizuku</button>
+      </div>
+
+      <div class="method">
+        <h3 data-i18n="localTitle">Fără privilegii (doar citire)</h3>
+        <p data-i18n="localDesc">Modul degradat: vezi lista de aplicații, dar fără stare „rulează” și fără acțiuni.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- explicații dreapta -->
+  <aside class="notes">
+    <h2>Cum ai citi preview-ul ca utilizator</h2>
+    <ol>
+      <li><b>„Ce rulează și cât mănâncă?”</b> — sus, fără să derulezi: CPU, RAM, temperatură.</li>
+      <li><b>„Ce pot opri fără griji?”</b> — filtrul „Oprire sigură” + ecuson verde cu ✓ pe fiecare rând sigur.</li>
+      <li><b>„Ce naiba e asta?”</b> — fiecare aplicație are motivul verdictului în fișă, în propoziție completă.</li>
+      <li><b>„Vreau Engleză”</b> — comutatorul RO/EN arată că fiecare text devine cheie în `strings.xml`; limba urmează setarea telefonului la implementare.</li>
+    </ol>
+    <h2>Ce NU schimbă preview-ul</h2>
+    <p>Funcționalitatea: aceleași backend-uri (ADB local / Shizuku), aceleași acțiuni protejate de lista albă, aceeași temă închisă verde. E o rearanjare, nu o rescriere. Aprobarea ta pe acest fișier deblochează planul `006` din `plans/`.</p>
+    <div class="trybox">
+      <h2>Decizia ta</h2>
+      <p style="margin:0">Spune-mi: <b>„merge așa”</b> (aplic UI-ul în Android după acest mockup), <b>„mai mare / mai mic”</b> pentru densitate, sau <b>„altfel”</b> cu ce ai schimba. Până atunci, codul Android rămâne neatins pentru UI.</p>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var I18N = {
+    ro: {
+      tabList:"Listă aplicații", tabDetail:"Fișa aplicației", tabConn:"Conexiune",
+      connOk:"adb · conectat · 127.0.0.1:5040",
+      searchPh:"Caută aplicație sau pachet…",
+      monitor:"Monitor sistem", details:"Detalii", temp:"Temp.", tempZone:"zona soc",
+      soc:"SoC", battery:"Baterie", discharging:"se descarcă",
+      live:"Grafice live (la 2 s)", cpuguard:"Paznic CPU în fundal",
+      fAll:"Toate", fRunning:"Rulează", fBackground:"Fundal", fCpu:"Consum CPU",
+      fSafe:"Oprire sigură", fUser:"Utilizator", fSystem:"Sistem",
+      hintList:"Apasă lung pe un rând ca să selectezi mai multe, apoi oprește-le pe toate dintr-un singur tap.",
+      running:"● rulează", foreground:"● prim-plan", background:"● fundal",
+      safeShort:"Poți opri în siguranță", cautionShort:"Oprește doar temporar", neverShort:"Nu opri",
+      systemApp:"aplicație de sistem", userApp:"aplicație de utilizator", runningBg:"● rulează în fundal",
+      footList:"551 aplicații · sortate după memorie · citire 0,8 s",
+      version:"Versiune", processes:"Procese", threads:"fire", memory:"Memorie",
+      source:"Sursă", permissions:"Permisiuni", dangerous:"periculoase",
+      safeLong:"Poți opri în siguranță",
+      safeReason:"Aplicație de utilizator, fără serviciu în prim-plan. Procesele ei se pot opri fără să afecteze telefonul.",
+      freeze:"Îngheață aplicația", stopProc:"Oprește procesele",
+      backupApk:"Copiază APK-ul în Download/Checker", copyPkg:"Copiază numele pachetului",
+      uninstall:"🗑 Dezinstalează",
+      connBanner:"Fără shell, lista se vede, dar aplicațiile nu pot fi înghețate sau oprite.",
+      configure:"Configurează", recommended:"Recomandat", fallback:"Alternativă",
+      adbDesc:"Serverul adb de pe telefon (Termux), pe 127.0.0.1:5040. Fără permisiuni, gata imediat când serverul pornește.",
+      connectAdb:"Conectează prin ADB",
+      shizukuDesc:"Pentru telefoane fără server adb. Pornește serviciul în aplicația Shizuku și acordă permisiunea o singură dată.",
+      connectShizuku:"Conectează prin Shizuku",
+      localTitle:"Fără privilegii (doar citire)", localDesc:"Modul degradat: vezi lista de aplicații, dar fără stare „rulează” și fără acțiuni."
+    },
+    en: {
+      tabList:"App list", tabDetail:"App details", tabConn:"Connection",
+      connOk:"adb · connected · 127.0.0.1:5040",
+      searchPh:"Search app or package…",
+      monitor:"System monitor", details:"Details", temp:"Temp.", tempZone:"soc zone",
+      soc:"SoC", battery:"Battery", discharging:"discharging",
+      live:"Live charts (every 2 s)", cpuguard:"Background CPU guard",
+      fAll:"All", fRunning:"Running", fBackground:"Background", fCpu:"CPU usage",
+      fSafe:"Safe to stop", fUser:"User", fSystem:"System",
+      hintList:"Long-press a row to select several apps, then stop them all with a single tap.",
+      running:"● running", foreground:"● foreground", background:"● background",
+      safeShort:"Safe to stop", cautionShort:"Stop temporarily only", neverShort:"Do not stop",
+      systemApp:"system app", userApp:"user app", runningBg:"● running in background",
+      footList:"551 apps · sorted by memory · read in 0.8 s",
+      version:"Version", processes:"Processes", threads:"threads", memory:"Memory",
+      source:"Source", permissions:"Permissions", dangerous:"dangerous",
+      safeLong:"Safe to stop",
+      safeReason:"User app with no foreground service. Its processes can be stopped without affecting the phone.",
+      freeze:"Freeze app", stopProc:"Stop processes",
+      backupApk:"Copy APK to Download/Checker", copyPkg:"Copy package name",
+      uninstall:"🗑 Uninstall",
+      connBanner:"Without a shell backend, the list is visible but apps cannot be frozen or stopped.",
+      configure:"Set up", recommended:"Recommended", fallback:"Fallback",
+      adbDesc:"The adb server on this phone (Termux), at 127.0.0.1:5040. No permissions needed, ready as soon as the server runs.",
+      connectAdb:"Connect via ADB",
+      shizukuDesc:"For phones without an adb server. Start the service in the Shizuku app and grant permission once.",
+      connectShizuku:"Connect via Shizuku",
+      localTitle:"No privileges (read-only)", localDesc:"Degraded mode: you can browse the app list, but without “running” state and actions."
+    }
+  };
+
+  function setLang(lang){
+    var dict = I18N[lang] || I18N.ro;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k = el.getAttribute("data-i18n");
+      if (dict[k]) {
+        // Păstrează nodurile copil (ex. <span class="cnt">) doar pentru cipuri:
+        // la cipuri textul e în primul nod text; pentru restul înlocuim complet.
+        if (el.classList.contains("chip")) {
+          el.firstChild.nodeValue = dict[k] + " ";
+        } else {
+          el.textContent = dict[k];
+        }
+      }
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-ph");
+      if (dict[k]) el.setAttribute("placeholder", dict[k]);
+    });
+    document.documentElement.lang = lang;
+    document.getElementById("langRo").classList.toggle("active", lang === "ro");
+    document.getElementById("langEn").classList.toggle("active", lang === "en");
+  }
+  document.getElementById("langRo").addEventListener("click", function(){ setLang("ro"); });
+  document.getElementById("langEn").addEventListener("click", function(){ setLang("en"); });
+
+  function showView(name){
+    ["list","detail","conn"].forEach(function(v){
+      document.getElementById("screen-" + v).classList.toggle("active", v === name);
+    });
+    document.querySelectorAll("[data-view]").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-view") === name);
+    });
+  }
+  document.querySelectorAll("[data-view]").forEach(function(b){
+    b.addEventListener("click", function(){ showView(b.getAttribute("data-view")); });
+  });
+  document.querySelectorAll("[data-goto]").forEach(function(el){
+    el.addEventListener("click", function(){ showView(el.getAttribute("data-goto")); });
+  });
+
+  var exp = document.getElementById("monitorExpanded");
+  var tg = document.getElementById("toggleDetails");
+  tg.addEventListener("click", function(){
+    var open = exp.classList.toggle("open");
+    tg.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  document.querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      document.querySelectorAll(".chip").forEach(function(x){ x.classList.remove("active"); });
+      c.classList.add("active");
+    });
+  });
+  document.querySelectorAll(".switch").forEach(function(s){
+    s.addEventListener("click", function(){
+      var on = s.classList.toggle("on");
+      s.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -68,7 +68,8 @@ class AppScanner(private val context: Context) {
             emptySet()
         }
 
-        val roles = runCatching { safetyAdvisor.roles() }.getOrDefault(SafetyAdvisor.Roles())
+        val roles = runCatching { safetyAdvisor.roles() }
+            .getOrDefault(SafetyAdvisor.Roles(available = false))
         val launchIntents = launchablePackages()
         permissionLevels.clear()
 

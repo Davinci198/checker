@@ -41,14 +41,17 @@ data class LiveSample(
  * pornire ar rămâne veșnic „fierbinte", iar una care tocmai a început să ardă
  * ar apărea rece.
  */
-class LiveProbe {
+class LiveProbe(
+    private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
+) {
 
     private var previousAt = 0L
     private var previousJiffies: Map<Int, ProcStat> = emptyMap()
     private var previousCpu: CpuTimes? = null
 
+    @Synchronized
     fun sample(shell: ShellBackend): LiveSample {
-        val startedAt = SystemClock.elapsedRealtime()
+        val startedAt = nowMs()
         val result = shell.exec(COMMAND, 15_000)
         val sampleMillis = SystemClock.elapsedRealtime() - startedAt
         if (result.out.isBlank()) {
@@ -107,7 +110,7 @@ class LiveProbe {
         }
 
         val jiffies = parseJiffies(jiffiesBlock)
-        val now = SystemClock.elapsedRealtime()
+        val now = nowMs()
         val elapsedSeconds = (now - previousAt) / 1000.0
 
         // Firele de execuție nu depind de eșantionul anterior: se pot lua din
@@ -120,6 +123,9 @@ class LiveProbe {
         if (previousAt > 0 && elapsedSeconds >= MIN_WINDOW_SECONDS && jiffies.isNotEmpty()) {
             jiffies.forEach { (pid, stat) ->
                 val before = previousJiffies[pid] ?: return@forEach
+                // PID reutilizat de alt proces între eșantioane: diferența de
+                // jiffies ar atribui consumul procesului vechi celui nou.
+                if (before.startTime != stat.startTime) return@forEach
                 val used = stat.jiffies - before.jiffies
                 if (used <= 0) return@forEach
                 val uid = uidOfPid[pid] ?: return@forEach
@@ -247,7 +253,9 @@ class LiveProbe {
             }
         }
 
-        return current.keys.sorted().map { policy ->
+        return current.keys
+            .sortedBy { it.removePrefix("policy").toIntOrNull() ?: Int.MAX_VALUE }
+            .map { policy ->
             CpuCluster(
                 policy = policy,
                 cpus = cpus[policy].orEmpty(),
@@ -309,10 +317,19 @@ class LiveProbe {
         if (percent !in 0..100) return null
 
         // Kernelul raportează capacitatea în µAh și curentul în µA, dar unele
-        // drivere dau direct mAh/mA; pragul desparte cele două convenții.
-        fun milli(raw: String?): Int {
+        // drivere dau direct mAh/mA. Pragurile sunt per câmp, fiindcă plajele
+        // diferă: o capacitate de peste 100.000 mAh înseamnă 100 Ah (imposibil),
+        // iar un curent de peste 10.000 mA înseamnă 10 A (imposibil la telefon) —
+        // ambele valori „mari" sunt deci în microunități. Un singur prag pentru
+        // toate câmpurile ar raporta un curent de standby de −30 mA ca −30.000 mA.
+        fun milliCapacity(raw: String?): Int {
             val value = raw?.toIntOrNull() ?: return 0
             return if (kotlin.math.abs(value) > 100_000) value / 1_000 else value
+        }
+
+        fun milliCurrent(raw: String?): Int {
+            val value = raw?.toIntOrNull() ?: return 0
+            return if (kotlin.math.abs(value) > 10_000) value / 1_000 else value
         }
 
         val temperature = node["temp"]?.toFloatOrNull()?.let {
@@ -328,9 +345,9 @@ class LiveProbe {
                 "not charging" -> BatteryStats.Status.NOT_CHARGING
                 else -> BatteryStats.Status.UNKNOWN
             },
-            designMah = milli(node["charge_full_design"]),
-            fullMah = milli(node["charge_full"]),
-            currentMa = milli(node["current_now"]),
+            designMah = milliCapacity(node["charge_full_design"]),
+            fullMah = milliCapacity(node["charge_full"]),
+            currentMa = milliCurrent(node["current_now"]),
             tempC = temperature,
             cycles = node["cycle_count"]?.toIntOrNull() ?: 0,
             health = node["health"].orEmpty(),
@@ -354,12 +371,13 @@ class LiveProbe {
             val pid = match.groupValues[1].toIntOrNull() ?: return@forEach
             val jiffies = match.groupValues[2].toLongOrNull() ?: return@forEach
             val threads = match.groupValues[3].toIntOrNull() ?: 0
-            map[pid] = ProcStat(jiffies, threads)
+            val startTime = match.groupValues[4].toLongOrNull() ?: 0L
+            map[pid] = ProcStat(jiffies, threads, startTime)
         }
         return map
     }
 
-    private data class ProcStat(val jiffies: Long, val threads: Int)
+    private data class ProcStat(val jiffies: Long, val threads: Int, val startTime: Long)
 
     private data class CpuTimes(val total: Long, val idle: Long)
 
@@ -391,8 +409,8 @@ class LiveProbe {
 
         private val PS_REGEX = Regex("""^\s*(\d+)\s+(\d+)\s+(\d+)\s*$""")
 
-        /** `pid <jiffies> <fire>`; vezi awk-ul din [COMMAND]. */
-        private val JIFFIES_REGEX = Regex("""^\s*(\d+)\s+(\d+)\s+(\d+)\s*$""")
+        /** `pid <jiffies> <fire> <starttime>`; vezi awk-ul din [COMMAND]. */
+        private val JIFFIES_REGEX = Regex("""^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$""")
         private val CORE_REGEX = Regex("""^cpu\d+$""")
         private val WHITESPACE = Regex("""\s+""")
 
@@ -419,9 +437,11 @@ class LiveProbe {
             append("echo $JIFF; ")
             // `sub(/^.*\)/,"")` taie „pid (comm)" până la ultima paranteză, ca
             // numele cu spații („Web Content") să nu decaleze câmpurile.
-            // b[12]+b[13] = utime+stime, b[18] = numărul de fire.
+            // b[12]+b[13] = utime+stime, b[18] = numărul de fire,
+            // b[20] = starttime (identifică procesul, nu doar PID-ul; vezi
+            // protecția contra reutilizării PID-ului din sample()).
             append("awk '{split(FILENAME,a,\"/\"); l=\$0; sub(/^.*\\)/,\"\",l); ")
-            append("n=split(l,b,\" \"); print a[3], b[12]+b[13], b[18]}' /proc/[0-9]*/stat; ")
+            append("n=split(l,b,\" \"); print a[3], b[12]+b[13], b[18], b[20]}' /proc/[0-9]*/stat; ")
             append("echo $THERM; ")
             append("grep -H . /sys/class/thermal/thermal_zone*/temp ")
             append("/sys/class/thermal/thermal_zone*/type 2>/dev/null; ")

@@ -8,6 +8,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.stringResource
+import ro.davinci.checker.R
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.ExperimentalFoundationApi
 import android.os.Build
 import androidx.compose.foundation.background
@@ -27,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +49,11 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -62,12 +72,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -76,6 +88,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -86,6 +99,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +117,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ro.davinci.checker.AppFilter
 import ro.davinci.checker.CheckerViewModel
@@ -163,6 +178,44 @@ fun CheckerApp(vm: CheckerViewModel) {
         return
     }
 
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val closeDrawer: () -> Unit = { scope.launch { drawerState.close() } }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            DrawerPanel(
+                ui = ui,
+                onClose = closeDrawer,
+                onSheet = {
+                    closeDrawer()
+                    selectedPackage =
+                        (ui.apps.firstOrNull { it.running } ?: ui.apps.firstOrNull())?.packageName
+                },
+                onConnection = {
+                    closeDrawer()
+                    showConnection = true
+                },
+                onBackups = {
+                    closeDrawer()
+                    vm.refreshBackups()
+                    showBackups = true
+                },
+                onWhiteList = {
+                    closeDrawer()
+                    vm.setFilter(AppFilter.WHITELIST)
+                },
+                onBlackList = {
+                    closeDrawer()
+                    vm.setFilter(AppFilter.BLACKLIST)
+                },
+                onLiveChange = vm::setLiveEnabled,
+                onCpuWatchChange = vm::setCpuWatch,
+            )
+        },
+    ) {
     Scaffold(
         modifier = Modifier.premiumGlow(),
         containerColor = Color.Transparent,
@@ -195,6 +248,11 @@ fun CheckerApp(vm: CheckerViewModel) {
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                     ),
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Default.Menu, contentDescription = "Panou lateral")
+                        }
+                    },
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -405,6 +463,8 @@ fun CheckerApp(vm: CheckerViewModel) {
                             onLongClick = {
                                 if (!ui.selecting) vm.toggleSelection(app.packageName)
                             },
+                            stopEnabled = ui.connected,
+                            onStop = { vm.forceStop(app) },
                             onClick = {
                                 if (ui.selecting) vm.toggleSelection(app.packageName)
                                 else selectedPackage = app.packageName
@@ -414,6 +474,7 @@ fun CheckerApp(vm: CheckerViewModel) {
                 }
             }
         }
+    }
     }
 
     val selected = ui.apps.firstOrNull { it.packageName == selectedPackage }
@@ -531,6 +592,381 @@ fun CheckerApp(vm: CheckerViewModel) {
 }
 
 /**
+ * Panoul lateral (direcția J, Clay Pop): navigare, liste albă/neagră și
+ * setările rapide. Se deschide prin glisare de la marginea stânga
+ * (`ModalNavigationDrawer`, gesturesEnabled) sau prin butonul ☰ din topbar.
+ */
+@Composable
+private fun DrawerPanel(
+    ui: UiState,
+    onClose: () -> Unit,
+    onSheet: () -> Unit,
+    onConnection: () -> Unit,
+    onBackups: () -> Unit,
+    onWhiteList: () -> Unit,
+    onBlackList: () -> Unit,
+    onLiveChange: (Boolean) -> Unit,
+    onCpuWatchChange: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(302.dp)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surface)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
+    ) {
+        // Submeniul Culori: panoul principal ramane scurt; la atingerea
+        // randului Culori continutul se schimba pe loc cu submeniul aranjat
+        // (inapoi = sageata), in loc de tot blocul de culori in panou.
+        var showColors by remember { mutableStateOf(false) }
+        val colorThemeVersion = ClayThemePrefs.version.value
+        val colorSide = ClayThemePrefs.side
+        val sidePresets = if (colorSide == ClayThemePrefs.SIDE_BLACK) blackClayPresets else lightClayPresets
+        val currentPresetLabel = sidePresets.firstOrNull {
+            it.accent == ClayThemePrefs.accentFor(colorSide) &&
+                it.background == ClayThemePrefs.backgroundFor(colorSide)
+        }?.label ?: stringResource(R.string.colors_custom)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(Premium.Gradient)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("✓", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Checker", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = connectionLine(ui),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.drawer_close_panel))
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        DrawerSection(stringResource(R.string.drawer_navigation))
+        DrawerRow(Icons.Default.Home, stringResource(R.string.drawer_apps), onClick = onClose)
+        DrawerRow(Icons.Default.Info, stringResource(R.string.drawer_app_sheet), onClick = onSheet)
+        DrawerRow(Icons.Default.Settings, stringResource(R.string.drawer_connection), onClick = onConnection)
+        DrawerRow(Icons.Default.Folder, stringResource(R.string.drawer_apk_backups), count = ui.backups.size, onClick = onBackups)
+
+        DrawerSection(stringResource(R.string.drawer_lists))
+        DrawerRow(Icons.Default.Lock, stringResource(R.string.drawer_whitelist), count = ui.whiteList.size, onClick = onWhiteList)
+        DrawerRow(Icons.Default.Block, stringResource(R.string.drawer_blacklist), count = ui.blackList.size, onClick = onBlackList)
+
+        DrawerSection(stringResource(R.string.drawer_settings))
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.drawer_live_charts), modifier = Modifier.weight(1f))
+            Switch(checked = ui.liveEnabled, onCheckedChange = onLiveChange)
+        }
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.drawer_cpu_guard), modifier = Modifier.weight(1f))
+            Switch(checked = ui.cpuWatch, onCheckedChange = onCpuWatchChange)
+        }
+
+        DrawerSection(stringResource(R.string.colors_title))
+        if (!showColors) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { showColors = true }
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Text(currentPresetLabel, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            var fineTuningOpen by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { showColors = false }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.colors_back))
+                }
+                Text(
+                    text = stringResource(R.string.colors_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = currentPresetLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                modifier = Modifier.padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    ClayThemePrefs.SIDE_BLACK to stringResource(R.string.colors_side_dark),
+                    ClayThemePrefs.SIDE_LIGHT to stringResource(R.string.colors_side_light),
+                ).forEach { (value, label) ->
+                    val isSel = colorSide == value
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                if (isSel) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                            .border(
+                                1.dp,
+                                if (isSel) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(8.dp),
+                            )
+                            .clickable { ClayThemePrefs.switchTo(value) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSel) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.colors_pick_preset),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                sidePresets.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { preset ->
+                            val selected = preset.accent == ClayThemePrefs.accentFor(colorSide) &&
+                                preset.background == ClayThemePrefs.backgroundFor(colorSide)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(62.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(preset.background)
+                                    .border(
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outlineVariant,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .clickable { ClayThemePrefs.applyPreset(preset) }
+                                    .padding(10.dp),
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(28.dp)
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(preset.accent),
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = preset.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = preset.background.bestForeground(),
+                                        maxLines = 1,
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .align(Alignment.BottomEnd),
+                                    )
+                                }
+                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { fineTuningOpen = !fineTuningOpen }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.colors_fine_tuning),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    if (fineTuningOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                )
+            }
+            if (fineTuningOpen) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.colors_fine_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ColorPicker(
+                        label = stringResource(R.string.color_accent),
+                        color = ClayThemePrefs.accentFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                next,
+                                ClayThemePrefs.backgroundFor(colorSide),
+                                ClayThemePrefs.secondFor(colorSide),
+                            )
+                        },
+                    )
+                    ColorPicker(
+                        label = stringResource(R.string.color_background),
+                        color = ClayThemePrefs.backgroundFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                ClayThemePrefs.accentFor(colorSide),
+                                next,
+                                ClayThemePrefs.secondFor(colorSide),
+                            )
+                        },
+                    )
+                    ColorPicker(
+                        label = stringResource(R.string.color_second),
+                        color = ClayThemePrefs.secondFor(colorSide),
+                        onColorChange = { next ->
+                            ClayThemePrefs.setThemeForSide(
+                                colorSide,
+                                ClayThemePrefs.accentFor(colorSide),
+                                ClayThemePrefs.backgroundFor(colorSide),
+                                next,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+
+        if (!showColors) {
+        DrawerSection(stringResource(R.string.language_title))
+        val languageIsEn = java.util.Locale.getDefault().language == "en"
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = if (languageIsEn) stringResource(R.string.language_en)
+                else stringResource(R.string.language_ro),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = if (languageIsEn) "EN" else "RO",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Text(
+            text = stringResource(R.string.language_system_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+
+        Text(
+            text = stringResource(R.string.drawer_close_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        }
+    }
+}
+
+@Composable
+private fun DrawerSection(title: String) {
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun DrawerRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    count: Int? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+/**
  * Categoriile sunt închise implicit: se vede doar categoria activă și un
  * buton care deschide grila completă. Astfel lista de aplicații rămâne
  * vizibilă, iar chip-urile nu mai ocupă 4 rânduri permanente.
@@ -564,7 +1000,7 @@ private fun CategoryBar(
                     text = if (expanded) {
                         "Ascunde ▴"
                     } else {
-                        "${ui.filter.label} (${ui.count(ui.filter)}) ▾"
+                        "${stringResource(ui.filter.labelRes)} (${ui.count(ui.filter)}) ▾"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -583,7 +1019,7 @@ private fun CategoryBar(
                         onClick = { onSelect(filter) },
                         label = {
                             Text(
-                                "${filter.label} (${ui.count(filter)})",
+                                "${stringResource(filter.labelRes)} (${ui.count(filter)})",
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         },
@@ -656,7 +1092,7 @@ private fun OverviewBar(ui: UiState, expanded: Boolean, onToggle: () -> Unit) {
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(50))
                             .background(
-                                Brush.horizontalGradient(listOf(Premium.Green, Color(0xFFFACC15))),
+                                Brush.horizontalGradient(listOf(Premium.Green, Premium.Amber)),
                             ),
                     )
                 }
@@ -945,7 +1381,7 @@ private fun BatteryCard(battery: BatteryStats) {
                     text = "${battery.percent}%",
                     style = MaterialTheme.typography.headlineSmall,
                     colors = if (battery.charging) {
-                        listOf(Premium.Green, Color(0xFF86EFAC))
+                        listOf(Premium.Green, Premium.Green.mix(Color.White, 0.45f))
                     } else {
                         Premium.Gradient
                     },
@@ -970,7 +1406,7 @@ private fun BatteryCard(battery: BatteryStats) {
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(50))
                         .background(
-                            Brush.horizontalGradient(listOf(Premium.Green, Color(0xFFFACC15))),
+                            Brush.horizontalGradient(listOf(Premium.Green, Premium.Amber)),
                         ),
                 )
             }
@@ -1230,11 +1666,11 @@ private fun SortRow(ui: UiState, onSort: (SortMode) -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SortChip("Memorie", ui.effectiveSort() == SortMode.RAM) { onSort(SortMode.RAM) }
+        SortChip(stringResource(R.string.sort_ram), ui.effectiveSort() == SortMode.RAM) { onSort(SortMode.RAM) }
         if (runningView) {
-            SortChip("CPU", ui.effectiveSort() == SortMode.CPU) { onSort(SortMode.CPU) }
+            SortChip(stringResource(R.string.sort_cpu), ui.effectiveSort() == SortMode.CPU) { onSort(SortMode.CPU) }
         }
-        SortChip("Nume", ui.effectiveSort() == SortMode.NAME) { onSort(SortMode.NAME) }
+        SortChip(stringResource(R.string.sort_name), ui.effectiveSort() == SortMode.NAME) { onSort(SortMode.NAME) }
 
         Spacer(Modifier.weight(1f))
 
@@ -1291,6 +1727,8 @@ private fun AppRow(
     inWhiteList: Boolean,
     inBlackList: Boolean,
     onLongClick: () -> Unit,
+    stopEnabled: Boolean,
+    onStop: () -> Unit,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1343,7 +1781,10 @@ private fun AppRow(
                 }
             }
             MonoText(app.packageName, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
                 Badge(
                     text = if (app.isSystem) "sistem" else "utilizator",
                     color = if (app.isSystem) CheckerViolet else CheckerBlue,
@@ -1354,7 +1795,15 @@ private fun AppRow(
                 if (isForeground) Badge("prim-plan", CheckerAmber)
                 else if (app.running) Badge("fundal", CheckerGreen)
                 if (showSafety && app.running && !inWhiteList) {
-                    Badge(app.safety.short, safetyColor(safety))
+                    Badge(
+                        text = safety.label,
+                        color = safetyColor(safety),
+                        icon = when (safety) {
+                            StopSafety.SAFE -> Icons.Default.CheckCircle
+                            StopSafety.CAUTION -> Icons.Default.Warning
+                            StopSafety.NEVER -> Icons.Default.Block
+                        },
+                    )
                 }
                 if (bloat != null) {
                     Badge(bloat.shortLabel, bloatColor(bloat.verdict))
@@ -1383,6 +1832,19 @@ private fun AppRow(
                     text = app.pidLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // Oprire rapidă din listă, fără să intri în fișă. Lista albă e
+        // protejată în ViewModel (mesaj explicativ), verdictul colorează
+        // butonul; în selecție multiplă butonul dispare (tap = selecție).
+        if (app.running && !selecting) {
+            IconButton(onClick = onStop, enabled = stopEnabled) {
+                Icon(
+                    Icons.Default.Stop,
+                    contentDescription = "Oprește ${app.label}",
+                    tint = safetyColor(safety),
                 )
             }
         }
